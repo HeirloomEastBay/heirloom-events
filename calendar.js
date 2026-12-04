@@ -81,7 +81,8 @@
   }
 
   let events = [];
-  let view = params.get("view") === "month" ? "month" : "list";
+  let view = ["month", "week"].indexOf(params.get("view")) !== -1 ? params.get("view") : "list";
+  let weekStart = null; // Sunday (noon) of the week the Week view shows
   const now = new Date();
   let monthCursor = (() => { const p = H.parts(now); return { y: p.y, m: p.m }; })();
   let selectedDay = null;
@@ -95,10 +96,17 @@
   const partnerOf = e => e.source === "community" ? COMMUNITY : partners.find(p => p.slug === e.source);
   const byId = {};
   // source: "all" | "heirloom" | "partners" (every community partner) | "p:<slug>" (one partner)
-  const isPartner = e => (e.source || "heirloom") !== "heirloom";
+  const isPartner = e => !e.residents && (e.source || "heirloom") !== "heirloom";
+  // Signed-in residents and admins see the residents' calendar here too (not on the website embed)
+  const SESSION0 = (() => { try { return JSON.parse(localStorage.getItem("heirloom-session") || "null"); } catch (e) { return null; } })();
+  const ROLES0 = (() => { try { const r = JSON.parse(localStorage.getItem("heirloom-roles") || "null"); return r && SESSION0 && r.email === SESSION0.email ? r : {}; } catch (e) { return {}; } })();
+  const INSIDER = !EMBED && !!(SESSION0 && SESSION0.token) && !!(ROLES0.resident || ROLES0.admin || (!C.API_URL && params.get("demo") === "resident"));
+  let pubEvents = [], resEvents = [];
+  const RES_COLOR = "#7a5c8e";
   const isChurch = e => (e.types || []).indexOf("Church") !== -1;
   const shownEvents = () => source === "all" ? events
-    : source === "heirloom" ? events.filter(e => !isPartner(e))
+    : source === "heirloom" ? events.filter(e => !isPartner(e) && !e.residents)
+    : source === "residents" ? events.filter(e => e.residents)
     : source === "partners" ? events.filter(isPartner)
     : source === "volunteer" ? events.filter(e => e.volunteer)
     : source === "church" ? events.filter(isChurch)
@@ -115,10 +123,28 @@
       C.PUBLIC_CALENDAR_ID = data.publicCalendarId;
       document.querySelectorAll(".subscribe").forEach(a => a.href = H.subscribeLink());
     }
-    events = data.events.map(e => Object.assign({}, e, {
-      start: new Date(e.start), end: e.end ? new Date(e.end) : null,
-      image: e.image || H.matchImage(e.title + " " + (e.description || ""), null, null, e.title)
-    })).sort((a, b) => a.start - b.start);
+    pubEvents = data.events.map(prep);
+    mergeEvents();
+  }
+  function prep(e) { return Object.assign({}, e, { start: new Date(e.start), end: e.end ? new Date(e.end) : null,
+    image: e.image || H.matchImage(e.title + " " + (e.description || ""), null, null, e.title) }); }
+  function mergeEvents() { events = pubEvents.concat(resEvents).sort((a, b) => a.start - b.start); }
+  // Residents' calendar (signed-in residents and admins): saved copy first, then the latest
+  const RSTORE = "heirloom-resfeed-v1";
+  async function loadResidents() {
+    if (!INSIDER) return;
+    if (!C.API_URL) { const d = new Date(); d.setDate(d.getDate() + 2); d.setHours(19, 0, 0, 0); const d2 = new Date(d); d2.setDate(d2.getDate() + 3); d2.setHours(18, 0, 0, 0);
+      resEvents = [{ id: "r1", title: "House meeting", start: d.toISOString(), end: new Date(d.getTime() + 5400000).toISOString(), location: "Common Room", description: "Monthly house meeting. Bring your calendar.", residents: true, source: "residents" },
+        { id: "r2", title: "Residents' potluck", start: d2.toISOString(), end: new Date(d2.getTime() + 7200000).toISOString(), location: "Farmhouse", residents: true, source: "residents" }].map(prep);
+      mergeEvents(); render(); return; }
+    try { const saved = JSON.parse(localStorage.getItem(RSTORE) || "null"); if (saved && saved.email === SESSION0.email && Date.now() - saved.savedAt < 3 * 86400000) { resEvents = saved.events.map(prep); mergeEvents(); render(); } } catch (e) { /* fine */ }
+    try {
+      const res = await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "homeCalendar", token: SESSION0.token }) });
+      const d = await res.json(); if (!d.ok) return;
+      resEvents = (d.events || []).map(prep); mergeEvents();
+      try { localStorage.setItem(RSTORE, JSON.stringify({ email: SESSION0.email, savedAt: Date.now(), events: d.events || [] })); } catch (e) { /* fine */ }
+      if (!$("#rsvpDialog").open) render();
+    } catch (e) { /* the public calendar still shows */ }
   }
   function openLinkOnce() { if (!linkOpened) { linkOpened = true; openFromLink(); } }
 
@@ -126,8 +152,8 @@
     if (!C.API_URL) {
       renderSkeleton();
       $("#demoBanner").hidden = false;
-      events = H.sampleEvents();
-      render(); return openFromLink();
+      pubEvents = H.sampleEvents(); mergeEvents();
+      render(); loadResidents(); return openFromLink();
     }
     let shown = false;
     try {
@@ -143,6 +169,7 @@
       applyFeed(data);
       if (!$("#rsvpDialog").open) render(); // don't redraw under someone mid-RSVP
       openLinkOnce();
+      loadResidents();
     } catch (err) {
       console.error(err);
       if (shown) { openLinkOnce(); return; } // keep showing the saved list
@@ -158,7 +185,7 @@
     renderSourceTabs();
     renderNextUp();
     if (EMBED) renderEmbed();
-    else if (view === "list") renderList($("#view")); else renderMonth($("#view"));
+    else if (view === "list") renderList($("#view")); else if (view === "week") renderWeek($("#view")); else renderMonth($("#view"));
     resize();
   }
 
@@ -168,14 +195,16 @@
     const live = partners.concat([COMMUNITY]).filter(p => events.some(e => e.source === p.slug && +(e.end || e.start) >= +now));
     const vols = events.some(e => e.volunteer && +(e.end || e.start) >= +now);
     const church = events.some(e => isChurch(e) && +(e.end || e.start) >= +now);
-    $("#sourceWrap").hidden = !live.length && !vols && !church;
-    if (!live.length && !vols && !church) { $("#partnerBar").hidden = true; source = "all"; return; }
+    const resid = INSIDER && events.some(e => e.residents && +(e.end || e.start) >= +now);
+    $("#sourceWrap").hidden = !live.length && !vols && !church && !resid;
+    if (!live.length && !vols && !church && !resid) { $("#partnerBar").hidden = true; source = "all"; return; }
+    if (source === "residents" && !resid) source = "all";
     if (source === "church" && !church) source = "all";
     if (source.startsWith("p:") && !live.some(p => "p:" + p.slug === source)) source = "partners";
     if ((source === "partners" && !live.length) || (source === "volunteer" && !vols)) source = "all";
     const top = source.startsWith("p:") ? "partners" : source;
     const seg = $("#sourceSeg");
-    seg.innerHTML = [["all", "All"], ["heirloom", "Heirloom"], church ? ["church", "Church"] : null, live.length ? ["partners", "Community partners"] : null, vols ? ["volunteer", "Volunteer"] : null].filter(Boolean)
+    seg.innerHTML = [["all", "All"], ["heirloom", resid ? "Public" : "Heirloom"], resid ? ["residents", "Residents"] : null, church ? ["church", "Church"] : null, live.length ? ["partners", "Community partners"] : null, vols ? ["volunteer", "Volunteer"] : null].filter(Boolean)
       .map(([v, l]) => `<button type="button" data-source="${v}" aria-pressed="${v === top}">${l}</button>`).join("");
     seg.querySelectorAll("button").forEach(b => b.onclick = () => { source = b.dataset.source; selectedDay = null; listLimit = PAGE; render(); });
 
@@ -212,6 +241,12 @@
     box.innerHTML = `<div class="img"><img src="${esc(e.image)}" alt=""></div>
       <div class="body"><span class="label">Next up</span><h2>${esc(e.title)}</h2>
       <span class="when">${esc(H.fmt(e.start, { weekday: "long", month: "long", day: "numeric" }))} · ${esc(H.fmtTimeRange(e.start, e.end, e.allDay))}</span></div>`;
+    // Tap it to see the details
+    byId[e.id] = e;
+    box.setAttribute("role", "button"); box.tabIndex = 0; box.style.cursor = "pointer";
+    box.setAttribute("aria-label", "See details for " + e.title);
+    box.onclick = () => openEvent(e, box);
+    box.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openEvent(e, box); } };
   }
 
   // Volunteer opportunities that need a background check or training: sign up in the volunteer portal
@@ -221,7 +256,8 @@
     const p = H.parts(e.start);
     const chips = [];
     const partner = partnerOf(e);
-    if (e.source === "community") chips.push(`<span class="chip partner" style="--c:${esc(COMMUNITY.color)}" title="Hosted by a member of the wider Heirloom community">Hosted by ${esc(e.hostName || "a community member")}</span>`);
+    if (e.residents) chips.push(`<span class="chip partner" style="--c:${RES_COLOR}" title="Only residents see this">Residents only</span>`);
+    else if (e.source === "community") chips.push(`<span class="chip partner" style="--c:${esc(COMMUNITY.color)}" title="Hosted by a member of the wider Heirloom community">Hosted by ${esc(e.hostName || "a community member")}</span>`);
     else if (partner) chips.push(`<span class="chip partner" style="--c:${esc(partner.color)}" title="Community partner event">With ${esc(partner.label)}</span>`);
     if (e.volunteer) {
       chips.unshift(`<span class="chip vol">Volunteer · ${esc(e.volunteer.area)}</span>`);
@@ -263,7 +299,7 @@
           ${link ? `<a class="btn ${e.rsvp && !past ? "btn-outline" : "btn-primary"} btn-sm" href="${esc(link)}" target="_blank" rel="noopener">${esc(H.buttonLabel(e.linkLabel))} ${ICON.arrow}</a>` : ""}
           ${past ? "" : `<a class="btn btn-outline btn-sm" href="${esc(H.addToGoogleLink(e))}" target="_blank" rel="noopener">${ICON.plus} Add to calendar</a>`}
           <a class="btn btn-ghost btn-sm" href="${esc(H.directionsLink(e))}" target="_blank" rel="noopener">${ICON.pin} Directions</a>
-          ${past ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-share="${esc(e.id)}">${ICON.share} Share</button>`}
+          ${past || e.residents ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-share="${esc(e.id)}">${ICON.share} Share</button>`}
         </div>
       </div>
     </article>`;
@@ -343,6 +379,46 @@
       }
     });
     return map;
+  }
+
+  /* ---------- Week view: seven days side by side (stacked on phones), each event a colored block ---------- */
+  const DOWS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function sundayOf(d) { const p = H.parts(d), noon = H.zoned(p.y, p.m, p.d, 12); return new Date(+noon - DOWS.indexOf(p.wd) * 86400000); }
+  function colorOf(e) {
+    if (e.residents) return RES_COLOR;
+    const pt = partnerOf(e); if (pt && pt.color) return pt.color;
+    if (e.volunteer) return "#6b5ca5";
+    if (isChurch(e)) return "#b08a2e";
+    return "#2e4a36";
+  }
+  function renderWeek(target) {
+    const ws = weekStart || sundayOf(now), days = DOWS.map((_, i) => new Date(+ws + i * 86400000));
+    const byDay = eventsByDay(), todayKey = H.dayKey(now);
+    const label = H.fmt(days[0], { month: "short", day: "numeric" }) + " – " + H.fmt(days[6], H.parts(days[0]).m === H.parts(days[6]).m ? { day: "numeric" } : { month: "short", day: "numeric" });
+    const thisWeek = H.dayKey(sundayOf(now)) === H.dayKey(ws);
+    const pill = e => {
+      const t = e.allDay ? "All day" : H.fmtTimeRange(e.start, e.end, false);
+      byId[e.id] = e;
+      return `<button type="button" class="wk-ev${+(e.end || e.start) < +now ? " past" : ""}" style="--c:${esc(colorOf(e))}" data-open="${esc(e.id)}">
+        <span class="t">${esc(t)}</span><span class="n">${esc(e.title)}</span>${e.location ? `<span class="l">${esc(e.location)}</span>` : ""}</button>`;
+    };
+    target.innerHTML = `<div class="wk">
+      <div class="wk-head"><button type="button" class="wk-nav" data-wk="-1" aria-label="Previous week">‹</button>
+        <h3>${esc(label)}</h3><button type="button" class="wk-nav" data-wk="1" aria-label="Next week">›</button>
+        ${thisWeek ? "" : `<button type="button" class="btn btn-outline btn-sm wk-today" data-wk="0">This week</button>`}</div>
+      <div class="wk-grid">${days.map(d => { const k = H.dayKey(d), evs = (byDay[k] || []).slice().sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
+        return `<section class="wk-day${k === todayKey ? " today" : ""}${k < todayKey ? " before" : ""}" aria-label="${esc(H.fmt(d, { weekday: "long", month: "long", day: "numeric" }))}">
+          <h4><span class="dw">${esc(H.parts(d).wd)}</span><span class="dn">${H.parts(d).d}</span></h4>
+          <div class="wk-evs">${evs.length ? evs.map(pill).join("") : `<p class="wk-none">Nothing planned</p>`}</div></section>`; }).join("")}</div>
+      ${INSIDER ? `<p class="wk-key"><span style="--c:#2e4a36">Heirloom</span><span style="--c:${RES_COLOR}">Residents only</span><span style="--c:#b08a2e">Church</span><span style="--c:#6b5ca5">Volunteer</span><span style="--c:#4f7a64">Community</span></p>` : ""}
+    </div>`;
+    target.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openEvent(byId[b.dataset.open], b));
+    target.querySelectorAll("[data-wk]").forEach(b => b.onclick = () => { const n = +b.dataset.wk; weekStart = n === 0 ? null : new Date(+ws + n * 7 * 86400000); render(); });
+    // Swipe left/right on phones to change weeks
+    const g = target.querySelector(".wk-grid"); let x0 = null;
+    g.addEventListener("touchstart", ev => { x0 = ev.touches[0].clientX; }, { passive: true });
+    g.addEventListener("touchend", ev => { if (x0 === null) return; const dx = ev.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70 && window.innerWidth > 760) { weekStart = new Date(+ws + (dx < 0 ? 7 : -7) * 86400000); render(); } }, { passive: true });
+    resize();
   }
 
   function renderMonth(target) {
@@ -518,7 +594,7 @@
       ${link ? `<a class="btn ${e.rsvp ? "btn-outline" : "btn-primary"}" href="${esc(link)}" target="_blank" rel="noopener">${esc(H.buttonLabel(e.linkLabel))} ${ICON.arrow}</a>` : ""}
       <a class="btn btn-outline" href="${esc(H.addToGoogleLink(e))}" target="_blank" rel="noopener">${ICON.plus} Add to calendar</a>
       <a class="btn btn-ghost" href="${esc(H.directionsLink(e))}" target="_blank" rel="noopener">${ICON.pin} Directions</a>
-      <button type="button" class="btn btn-ghost" id="popShareBtn">${ICON.share} Share</button>`;
+      ${e.residents ? "" : `<button type="button" class="btn btn-ghost" id="popShareBtn">${ICON.share} Share</button>`}`;
     if ($("#popShareBtn")) $("#popShareBtn").onclick = ev => shareEvent(e, ev.currentTarget);
     if ($("#popRsvp")) $("#popRsvp").onclick = () => { closePop(); openRsvp(e, fromButton); };
     // Flyer + social images (flyer.js)

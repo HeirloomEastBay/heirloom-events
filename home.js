@@ -13,7 +13,8 @@
   const QS = new URLSearchParams(location.search);
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   let session = read("heirloom-session"), D = null, demoD = null;
-  const MORE = { list: [], done: false, busy: false, picking: false, through: "" }; // "Show 8 more" / "Show through…" on This week
+  const MORE = { list: [], done: false, busy: false, picking: false, through: "" };
+  const EVS = {}; // events on Home by id, for the details popup // "Show 8 more" / "Show through…" on This week
   if (DEMO && QS.get("demo")) session = { token: "demo", email: "you@example.com" };
   $("#footLine").textContent = `${C.ADDRESS} · ${C.EMAIL}`;
   const p2 = n => String(n).padStart(2, "0");
@@ -146,7 +147,8 @@
     const row = e => {
       const time = e.allDay ? "All day" : t12(new Date(e.start));
       const inner = `<span class="tm">${esc(time)}</span><span class="ev-t"><b>${esc(e.title)}</b>${e.residents ? `<span class="tag">Residents</span>` : ""}${e.location ? `<span class="loc">${esc(e.location)}</span>` : ""}</span>${e.photo ? `<img class="thumb" src="${esc(e.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}`;
-      return e.residents ? `<li><div>${inner}</div></li>` : `<li><a href="index.html?event=${encodeURIComponent(String(e.id).split("_")[0])}">${inner}</a></li>`;
+      EVS[e.id] = e;
+      return `<li><a href="index.html?event=${encodeURIComponent(e.ref || String(e.id).split("_")[0])}" data-ev="${esc(e.id)}">${inner}</a></li>`;
     };
     return `<section class="hcard" aria-labelledby="hW"><header><h2 id="hW">${extra.length ? "Coming up" : "This week"}</h2><a href="index.html">Full calendar</a></header>
       ${days.length ? `<div class="days">${days.map(d => `<div class="day${d === today ? " today" : ""}"><h3>${esc(label(d))}</h3><ul class="evs">${byDay[d].map(row).join("")}</ul></div>`).join("")}</div>`
@@ -163,6 +165,41 @@
 
   /* ---------- Shifts ---------- */
   function when(s) { return (s.date ? fmt(s.date, { weekday: "short", month: "short", day: "numeric" }) + " · " : "") + s.time; }
+  /* ---------- Event details popup ---------- */
+  function openEv(e) {
+    const H = window.HL, st = new Date(e.start), en = e.end ? new Date(e.end) : null;
+    let dlg = $("#evDlg");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "evDlg"; dlg.className = "ev-dlg"; document.body.appendChild(dlg);
+      dlg.addEventListener("click", x => { if (x.target === dlg) dlg.close(); }); }
+    const ours = !e.residents && ((e.source || "heirloom") === "heirloom" || e.source === "community");
+    const img = e.photo || e.image || (H && H.matchImage ? H.matchImage(e.title + " " + (e.description || ""), null, null, e.title) : "");
+    const when = (H ? H.fmt(st, { weekday: "long", month: "long", day: "numeric" }) : st.toDateString()) + " · " + (H ? H.fmtTimeRange(st, en, e.allDay) : "");
+    const link = /^https?:\/\//i.test(e.link || "") ? e.link : "";
+    const calLink = "index.html?event=" + encodeURIComponent(e.ref || String(e.id).split("_")[0]);
+    const g = H ? { title: e.title, start: st, end: en, allDay: e.allDay, location: e.location, address: e.address, description: e.description } : null;
+    dlg.innerHTML = `${img ? `<div class="ev-img"><img src="${esc(img)}" alt=""></div>` : ""}<button type="button" class="ev-x" aria-label="Close">×</button>
+      <div class="ev-b"><h2>${esc(e.title)}</h2>
+        <p class="ev-when">${esc(when)}</p>
+        ${e.location ? `<p class="ev-loc">📍 ${esc(e.location)}</p>` : ""}
+        <div class="ev-chips">${e.residents ? `<span class="tag res">Residents only</span>` : ""}${e.hostName ? `<span class="tag">Hosted by ${esc(e.hostName)}</span>` : ""}${e.recurring ? `<span class="tag">${esc(e.recurring)}</span>` : ""}
+          ${H && H.publicCost(e.cost) ? `<span class="tag">${esc(H.publicCost(e.cost))}</span>` : ""}</div>
+        ${ours && e.cost && H && !H.publicCost(e.cost) ? `<p class="ev-cost"><b>Cost:</b> ${esc(e.cost)}</p>` : ""}
+        ${e.description ? `<p class="ev-desc">${esc(e.description)}</p>` : ""}
+        <div class="ev-more" id="evMore"></div>
+        <div class="ev-btns">
+          ${e.rsvp ? `<a class="btn btn-primary btn-sm" href="${esc(calLink)}">RSVP</a>` : ""}
+          ${link ? `<a class="btn ${e.rsvp ? "btn-outline" : "btn-primary"} btn-sm" href="${esc(link)}" target="_blank" rel="noopener">${esc(H ? H.buttonLabel(e.linkLabel) : "More info")} ↗</a>` : ""}
+          ${g && H.addToGoogleLink ? `<a class="btn btn-outline btn-sm" href="${esc(H.addToGoogleLink(g))}" target="_blank" rel="noopener">＋ Add to calendar</a>` : ""}
+          ${g && H.directionsLink ? `<a class="btn btn-ghost btn-sm" href="${esc(H.directionsLink(g))}" target="_blank" rel="noopener">Directions</a>` : ""}
+          ${e.residents ? "" : `<a class="btn btn-ghost btn-sm" href="${esc(calLink)}">Open on the calendar</a>`}
+        </div></div>`;
+    dlg.querySelector(".ev-x").onclick = () => dlg.close();
+    if (e.hasDetails && C.API_URL && (e.ref || e.detailsKey)) {
+      fetch(C.API_URL + "?action=details&id=" + encodeURIComponent(e.ref || e.detailsKey)).then(r => r.json()).then(d => { const m = $("#evMore"); if (m && d && d.html) m.innerHTML = d.html; }).catch(() => {});
+    }
+    dlg.showModal(); dlg.scrollTop = 0;
+  }
+
   /* ---------- Pastor: this week's church checklist ---------- */
   function pastorCard() {
     const P = D.pastor, done = P.items.filter(i => i.done).length, E = P.email || {};
@@ -262,6 +299,8 @@
         keep(D); draw(); flash(on ? it.chore + ": done. Thank you!" : it.chore + " is unchecked.");
       } catch (err) { b.disabled = false; b.textContent = it.done ? "✓" : ""; flash(err.message, true); }
     });
+    // Tap an event: its details in a popup, right here
+    app.querySelectorAll("[data-ev]").forEach(a => a.onclick = ev => { const e = EVS[a.dataset.ev]; if (!e) return; ev.preventDefault(); openEv(e); });
     // "Show 8 more": the next events after the last one shown (kept for this visit only)
     const hm = $("#hMore"); if (hm) hm.onclick = async () => {
       if (MORE.busy) return; MORE.busy = true; draw();
@@ -300,7 +339,7 @@
           supper: { day: plus(5), style: "Usual", title: "", main: "", sides: 2 }, email: { status: "Auto", auto: false, count: 24, href: "church.html?manage=1&do=weekly" }, done: false } : null,
         first: admin ? (pastor ? "Pastor Brit" : "Brit") : resident ? "Lindsey" : volunteer ? "Ana" : "Erin", today: t,
         roles: { admin, approver: admin, resident, volunteer, pastor, church: resident || volunteer, partner: who === "other" ? "Soundbird" : "", sabbath: who === "other" ? "Interview" : "", residency: "" },
-        week: [{ id: "e1_1", title: "Farm Work Day", start: at(0, 9), end: at(0, 12), location: "Garden", photo: "images/chickens.jpg" }, { id: "r1", title: "House meeting", start: at(1, 18, 45), end: at(1, 20), location: "Farmhouse", residents: true },
+        week: [{ id: "e1_1", title: "Farm Work Day", start: at(0, 9), end: at(0, 12), location: "Garden", photo: "images/chickens.jpg", description: "Help us get the beds ready for winter. Gloves and snacks provided; bring water.", source: "heirloom", rsvp: true, cost: "$5 suggested donation" }, { id: "r1", title: "House meeting", start: at(1, 18, 45), end: at(1, 20), location: "Farmhouse", residents: true },
           { id: "e2_1", title: "Sound Bath at the Sanctuary", start: at(2, 19), end: at(2, 20, 30), location: "Yurt", source: "soundbird" }, { id: "r2", title: "Room 2: Kim Lee (Lindsey's sister)", start: plus(3) + "T00:00:00.000Z", end: plus(5) + "T00:00:00.000Z", allDay: true, residents: true },
           { id: "e3_1", title: "Supper Church", start: at(5, 17, 30), end: at(5, 19), location: "Farmhouse" }].filter(e => resident || !e.residents),
         mine: { upcoming: who === "other" ? 3 : 1, waiting: who === "other" ? 1 : 0 } };

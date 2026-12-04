@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
-<script src="theme.js?v=20261124d"></script>
-<link rel="stylesheet" href="styles.css?v=20261124d">
+<script src="theme.js?v=20261203a"></script>
+<link rel="stylesheet" href="styles.css?v=20261203a">
 <style>
   .intro { background: var(--forest-fill); color: #fff; padding: 44px 0 40px; position: relative; overflow: hidden; }
   .intro .kicker { color: var(--sage); }
@@ -197,6 +197,10 @@
   .done p { color: var(--ink-soft); font-size: 17px; margin: 0 auto 24px; max-width: 30em; }
   .done .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 </style>
+  <style>
+    .posting-as { margin: 6px 0 0; font-size: 15px; opacity: .92; } .posting-as a { color: inherit; text-decoration: underline; }
+    body.signed-in #aboutStep .field label[for=notes] { display: none; }
+  </style>
 </head>
 <body>
   <div class="demo-banner" id="demoBanner" hidden>Preview mode. Submissions won't be saved until the calendar is connected.</div>
@@ -215,6 +219,7 @@
     <div class="wrap">
       <span class="kicker">Heirloom Activities</span>
       <h1 id="pageTitle">Submit an event</h1>
+      <p class="posting-as" id="postingAs" hidden></p>
       <p id="pageIntro">Moonlight hike on Tuesday? Happy hour with the goats? Tell us what's happening and we'll put it on the calendar. Takes about two minutes.</p>
     </div>
   </section>
@@ -223,6 +228,20 @@
     <div id="formWrap">
     <form id="eventForm" class="layout" novalidate>
       <div class="form-col">
+
+        <fieldset id="calStep">
+          <legend><span class="step">6</span><h2>Which calendar?</h2></legend>
+          <div class="field" data-f="calendars">
+            <div class="cal-choice">
+              <div class="cal-opt"><input type="checkbox" name="calendars" id="cal-public" value="public" checked><label for="cal-public">
+                <strong>Public calendar</strong><small>Shows on heirloomeastbay.com. Anyone can see it.</small></label></div>
+              <div class="cal-opt"><input type="checkbox" name="calendars" id="cal-private" value="private"><label for="cal-private">
+                <strong>Residents' calendar</strong><small>Heirloom's private community calendar.</small></label></div>
+            </div>
+            <div class="err">Pick at least one calendar.</div>
+            <p class="hint" id="volCalNote" hidden>Approved-volunteers-only opportunities don't go on the public calendar. They show in volunteers' portals, and you can add them to the residents' calendar too.</p>
+          </div>
+        </fieldset>
 
         <fieldset>
           <legend><span class="step">1</span><h2>What's happening?</h2></legend>
@@ -459,27 +478,13 @@
           </div>
         </fieldset>
 
-        <fieldset>
-          <legend><span class="step">6</span><h2>Which calendar?</h2></legend>
-          <div class="field" data-f="calendars">
-            <div class="cal-choice">
-              <div class="cal-opt"><input type="checkbox" name="calendars" id="cal-public" value="public" checked><label for="cal-public">
-                <strong>Public calendar</strong><small>Shows on heirloomeastbay.com. Anyone can see it.</small></label></div>
-              <div class="cal-opt"><input type="checkbox" name="calendars" id="cal-private" value="private"><label for="cal-private">
-                <strong>Residents' calendar</strong><small>Heirloom's private community calendar.</small></label></div>
-            </div>
-            <div class="err">Pick at least one calendar.</div>
-            <p class="hint" id="volCalNote" hidden>Approved-volunteers-only opportunities don't go on the public calendar. They show in volunteers' portals, and you can add them to the residents' calendar too.</p>
-          </div>
-        </fieldset>
-
-        <fieldset>
+        <fieldset id="aboutStep">
           <legend><span class="step">7</span><h2>About you</h2></legend>
           <div class="private-note">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
             <span>Only the Heirloom team sees this section. It never appears on the public calendar.</span>
           </div>
-          <div class="row">
+          <div class="row" id="whoRow">
             <div class="field" data-f="name">
               <label for="name">Your name <span class="req">*</span></label>
               <input type="text" id="name" name="name" autocomplete="name" maxlength="80" required>
@@ -491,7 +496,7 @@
               <div class="err">Add an email we can reach you at.</div>
             </div>
           </div>
-          <div class="field">
+          <div class="field" id="phoneField">
             <label for="phone">Phone</label>
             <input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="30">
           </div>
@@ -552,11 +557,11 @@
     </div>
   </footer>
 
-<script src="config.js?v=20261124d"></script>
-<script src="common.js?v=20261124d"></script>
-<script src="nav.js?v=20261124d"></script>
-<script src="install.js?v=20261124d"></script>
-<script src="flyer.js?v=20261124d"></script>
-<script src="submit.js?v=20261124d"></script>
+<script src="config.js?v=20261203a"></script>
+<script src="common.js?v=20261203a"></script>
+<script src="nav.js?v=20261203a"></script>
+<script src="install.js?v=20261203a"></script>
+<script src="flyer.js?v=20261203a"></script>
+<script src="submit.js?v=20261203a"></script>
 </body>
 </html>

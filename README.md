@@ -575,3 +575,9 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
 ## Pastor Home card (Nov 24, 2026)
 - Settings: **Pastor (emails)** (staff@heirloomeastbay.com). Those people get **This week at church** at the top of Home: a checklist for the week the Monday email is for (note, weekly message, Psalm/Proverb, kids story, song of the month when the month has none), Sunday supper status, and the Monday email's status with Preview & send. Each button opens the right form in Admin → Church (recordings come pre-set to the kind and week). Shrinks to "All set for this week 🎉" once everything's in and the email is sent.
 - Partner events (Soundbird, Plantify, any community partner) never show a price anywhere: no cost, no sentences with $ amounts in their description or More details, "More info" instead of "Get tickets". Only our own events (and community members posting through our form) show "Cost: …" in the popup.
+
+## Calendar + Add event, more connected (Dec 3, 2026)
+- **Add an event, signed in:** no name/email/phone or "Who's hosting?". The server takes them from the account: residents host as Heirloom, partners as their partner, everyone else as a community member (shown as "Hosted by <their name>"). "Which calendar?" is now the first step, and only residents and admins see the Residents' calendar option. "Posting as … · Not you?" at the top. The public form (no login) is unchanged apart from the calendar step moving to the top.
+- **Calendar tab:** signed-in residents and admins see the residents' calendar mixed in (purple "Residents only"), with Public / Residents filters. Not on the website embed.
+- **Week view:** List / Week / Month. Seven days side by side (stacked on phones), color-coded blocks, ‹ › and "This week".
+- **Event popups:** the hero "Next up" card opens the event; tapping an event on Home opens its details in a popup there (residents' events too).

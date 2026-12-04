@@ -19,6 +19,13 @@
   const backToAdmin = "admin.html" + (ADMIN && ADMIN.cal === "residents" ? "?tab=residents" : "");
   let original = null;
   let payloadNotified = false;
+  // Signed in and adding a new event: we already know who they are, so no name/email/"who's hosting" questions
+  const readLS = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const ROLES = (() => { const r = readLS("heirloom-roles"); return r && SESSION && r.email === SESSION.email ? r : {}; })();
+  const ME = readLS("heirloom-me") || {};
+  const SIGNED = !!(SESSION && SESSION.token) && !qs.get("edit") && !qs.get("by") && !ADMIN;
+  const INSIDER = !!(ROLES.resident || ROLES.admin);
+  let wantHost = null; // what "Who's hosting?" should be for a signed-in poster
   let presets = C.PRESETS.slice();
   let partners = (C.PARTNERS || []).slice();
   function renderHosts() {
@@ -29,6 +36,10 @@
     $("#host").innerHTML = `<option value="">Heirloom (residents &amp; staff)</option><option value="community">Community member</option>` +
       (formPartners.length ? `<optgroup label="Community partners">${formPartners.map(p => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join("")}</optgroup>` : "");
     $("#host").value = cur === "community" || formPartners.some(p => p.slug === cur) ? cur : "";
+    if (wantHost !== null && !ROLES.admin) {
+      const pm = formPartners.find(p => p.slug === wantHost || p.name.toLowerCase() === String(wantHost).toLowerCase());
+      $("#host").value = pm ? pm.slug : wantHost === "community" ? "community" : "";
+    }
     $("#hostNameField").hidden = $("#host").value !== "community";
   }
   renderHosts();
@@ -524,8 +535,8 @@
     if (v.rsvpMode === "link" && (!v.link || !/^https?:\/\/\S+\.\S+/i.test(v.link))) bad.push("link");
     if (!CALMODE) {
       if (!v.calendars.length && !(v.volunteer && v.volWho === "volunteers")) bad.push("calendars");
-      if (!v.name) bad.push("name");
-      if (!/^\S+@\S+\.\S+$/.test(v.email)) bad.push("email");
+      if (!SIGNED && !v.name) bad.push("name");
+      if (!SIGNED && !/^\S+@\S+\.\S+$/.test(v.email)) bad.push("email");
     }
     $("#costErr").textContent = v.costType === "other" ? "Describe the cost, or unselect Other." : "Add a dollar amount.";
     form.querySelectorAll("[data-f]").forEach(f => f.classList.toggle("invalid", bad.includes(f.dataset.f)));
@@ -554,6 +565,7 @@
       images: v.imageMode === "multi" ? multi.map(it => it.kind === "upload" ? { kind: "upload", data: it.data } : { kind: it.kind, url: it.url }) : [],
       elapsed: Date.now() - openedAt
     }, EDIT ? { action: "update", id: EDIT.id, by: EDIT.by, sig: EDIT.sig } : {});
+    if (SIGNED) payload.token = SESSION.token; // the server fills in their name and email from their account
     if (ADMIN) Object.assign(payload, { token: SESSION && SESSION.token },
       ADMIN.kind === "form"
         ? { action: "adminSaveSheet", id: ADMIN.id, notify: !!($("#adminNotify") && $("#adminNotify").checked), note: $("#adminNote") ? $("#adminNote").value.trim() : "" }
@@ -901,6 +913,36 @@
       btn.disabled = false; btn.textContent = label;
     }
   }
+
+  /* ---------- Signed in: a shorter form ---------- */
+  if (SIGNED) {
+    document.body.classList.add("signed-in");
+    $("#pageTitle").textContent = "Add an event";
+    $("#pageIntro").textContent = INSIDER ? "Pick the calendar, tell us what's happening, and it goes on." : "Tell us what's happening and we'll put it on the calendar.";
+    const who = ME.name || SESSION.email;
+    $("#postingAs").innerHTML = `Posting as <b>${esc(who)}</b>${ME.name ? ` · ${esc(SESSION.email)}` : ""} · <a href="profile.html">Not you?</a>`;
+    $("#postingAs").hidden = false;
+    // About you → just an optional note for the team
+    ["#whoRow", "#phoneField"].forEach(k => { const el = $(k); if (el) el.hidden = true; });
+    const pn = $("#aboutStep .private-note"); if (pn) pn.hidden = true;
+    $("#aboutStep legend h2").textContent = "Note for the team";
+    $("#name").value = ME.name || ""; $("#email").value = SESSION.email || "";
+    // Who's hosting: worked out from their account (admins can still pick, e.g. to post for a partner)
+    if (!ROLES.admin) {
+      wantHost = ROLES.partner ? ROLES.partner : INSIDER ? "" : "community";
+      $("#host").closest(".field").hidden = true;
+      renderHosts();
+      if ($("#host").value === "community" && !$("#hostName").value) $("#hostName").value = ME.name || "";
+    } else { const l = $("label[for=host]"); if (l) l.textContent = "Hosting as"; }
+    // Which calendar: residents and admins choose (at the top); everyone else posts to the public calendar
+    if (!INSIDER) {
+      $("#cal-public").checked = true; $("#cal-private").checked = false;
+      $("#calStep").hidden = true;
+    }
+  }
+  // Number the sections in the order people see them
+  function renumber() { let n = 0; form.querySelectorAll("fieldset").forEach(f => { const st = f.querySelector(":scope > legend .step"); if (st && !f.hidden && f.offsetParent !== null) st.textContent = ++n; }); }
+  renumber(); setTimeout(renumber, 400); form.addEventListener("change", () => setTimeout(renumber, 0));
 
   // Signed in on "My events"? Fill in their details on a new submission
   if (!EDIT && !ADMIN) {
