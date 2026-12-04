@@ -581,3 +581,4 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
 - **Calendar tab:** signed-in residents and admins see the residents' calendar mixed in (purple "Residents only"), with Public / Residents filters. Not on the website embed.
 - **Week view:** List / Week / Month. Seven days side by side (stacked on phones), color-coded blocks, ‹ › and "This week".
 - **Event popups:** the hero "Next up" card opens the event; tapping an event on Home opens its details in a popup there (residents' events too).
+- Events can be in **more than one place**: the "Where on the farm?" chips are multi-select (saved as "Event Barn (Autoshop) + Main House"). Clash checks and venue schedules count every place picked; "Somewhere else" can be combined too.

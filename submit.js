@@ -96,20 +96,19 @@
   $("#footLine").textContent = `${C.ADDRESS} · ${C.EMAIL}`;
   /* ---------- Where on the farm: tappable places + "Somewhere else" ---------- */
   let places = (C.LOCATIONS || []).slice();
+  // Pick one place or several (they're saved as "Event Barn + Garden")
+  const pickedPlaces = () => [...form.querySelectorAll('input[name="place"]:checked')].map(r => r.value);
+  function placeText() { return pickedPlaces().map(v => v === "__other" ? ($("#location").value || "").trim() : v).filter(Boolean).join(" + "); }
   function renderPlaces() {
-    const cur = form.querySelector('input[name="place"]:checked');
-    const keep = cur ? cur.value : "";
+    const keep = pickedPlaces();
     $("#places").innerHTML = places.concat(["Somewhere else"]).map((p, i) => {
       const v = p === "Somewhere else" ? "__other" : p;
-      return `<label><input type="radio" name="place" id="pl${i}" value="${esc(v)}"${v === keep ? " checked" : ""}>${esc(p)}</label>`;
+      return `<label><input type="checkbox" name="place" id="pl${i}" value="${esc(v)}"${keep.indexOf(v) !== -1 ? " checked" : ""}>${esc(p)}</label>`;
     }).join("");
     $("#places").querySelectorAll("input").forEach(r => {
-      // Tapping the chosen place again clears it
-      r.addEventListener("click", () => {
-        if (r.dataset.was === "1") { r.checked = false; r.dataset.was = ""; }
-        else $("#places").querySelectorAll("input").forEach(x => x.dataset.was = x === r ? "1" : "");
-        $("#otherPlace").hidden = !(r.checked && r.value === "__other");
-        if (!$("#otherPlace").hidden) $("#location").focus();
+      r.addEventListener("change", () => {
+        $("#otherPlace").hidden = !$("#places").querySelector('input[value="__other"]:checked');
+        if (r.value === "__other" && r.checked) $("#location").focus();
         update();
       });
     });
@@ -122,8 +121,7 @@
     clearTimeout(venueTimer);
     venueTimer = setTimeout(async () => {
       const box = $("#venueNote"); if (!box || !C.API_URL) return;
-      const p = form.querySelector('input[name="place"]:checked');
-      const loc = p ? (p.value === "__other" ? $("#location").value : p.value) : "";
+      const loc = placeText();
       const date = $("#date").value, allDay = $("#allDay").checked;
       if (!loc || !date || (!allDay && !$("#startTime").value)) { box.hidden = true; return; }
       const ask = ++venueAsk;
@@ -438,7 +436,7 @@
       allDay: $("#allDay").checked,
       repeat: fd.get("repeat"),
       until: fd.get("until") || "",
-      location: fd.get("place") === "__other" ? ($("#location").value || "").trim() : (fd.get("place") || ""),
+      location: placeText(),
       cost: costText(),
       costType: fd.get("costType") || "",
       savePhoto: $("#savePhoto").checked,
@@ -661,7 +659,7 @@
     };
   }
   // Places on the farm (the chips) don't need a street address on the flyer
-  function presetPlace(p) { return !!form.querySelector(`input[name="place"][value="${CSS.escape(p)}"]`); }
+  function presetPlace(p) { return String(p).split(/\s+\+\s+/).every(x => !!form.querySelector(`input[name="place"][value="${CSS.escape(x)}"]`)); }
 
   /* ---------- Edit mode ---------- */
   function setPanel(name) { document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("on", p.dataset.panel === name)); }
@@ -679,14 +677,15 @@
     // Older posts may use an earlier name ("Autoshop" is now "Event Barn (Autoshop)")
     const n = x => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const renamed = { farmhouse: "Main House", "the big lawn": "Main Grass Area & Picnic Tables", meadow: "Meadow & Stage", "the garden": "Garden" };
-    if (e.location && !places.includes(e.location)) {
+    if (e.location && !places.includes(e.location) && e.location.indexOf(" + ") === -1) {
       const hit = places.find(p => n(p) === n(renamed[n(e.location)])) || places.find(p => n(p).split(" ").length > 1 && (" " + n(p) + " ").indexOf(" " + n(e.location) + " ") !== -1);
       if (hit) e.location = hit;
     }
-    const placeVal = places.includes(e.location) ? e.location : (e.location ? "__other" : "");
-    form.querySelectorAll('input[name="place"]').forEach(r => { r.checked = r.value === placeVal; r.dataset.was = r.checked ? "1" : ""; });
-    $("#otherPlace").hidden = placeVal !== "__other";
-    if (placeVal === "__other") $("#location").value = e.location;
+    // One place or several ("Event Barn + Garden"); anything not on the list goes in "Somewhere else"
+    const parts = String(e.location || "").split(/\s+\+\s+/).filter(Boolean), known = parts.filter(x => places.includes(x)), other = parts.filter(x => !places.includes(x)).join(" + ");
+    form.querySelectorAll('input[name="place"]').forEach(r => { r.checked = r.value === "__other" ? !!other : known.indexOf(r.value) !== -1; });
+    $("#otherPlace").hidden = !other;
+    if (other) $("#location").value = other;
     setCost(e.cost); set("host", e.host || ""); set("hostName", e.hostName || "");
     $("#hostNameField").hidden = $("#host").value !== "community";
     const share = !e.noDiscord && (e.types || []).length > 0;
