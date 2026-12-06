@@ -582,3 +582,8 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
 - **Week view:** List / Week / Month. Seven days side by side (stacked on phones), color-coded blocks, ‹ › and "This week".
 - **Event popups:** the hero "Next up" card opens the event; tapping an event on Home opens its details in a popup there (residents' events too).
 - Events can be in **more than one place**: the "Where on the farm?" chips are multi-select (saved as "Event Barn (Autoshop) + Main House"). Clash checks and venue schedules count every place picked; "Somewhere else" can be combined too.
+
+## Public Supper Church page (Dec 6, 2026)
+- **sunday.html** — a public link (no sign-in): upcoming Sundays with the main dish (or "still needed"), sides and desserts with **first names only**, and sign-up by name + email; Pastor Brit's latest notes and recordings (playable), the song of the month, public church events and current books.
+- Signing up with an email that's already on People (any of their emails) goes into that person's account. A new email is added to People as church family, so they can log in later with it. They get a confirmation email (unless they've turned confirmations off).
+- Server: `churchPublic`, `churchPublicBring`, `churchPublicAudio` actions (no token); public data has no emails or last names.
