@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supper Church · Heirloom</title>
+<meta name="description" content="Sign up to bring something to Supper Church at Heirloom, and catch up on Pastor Brit's notes and recordings.">
+<meta property="og:title" content="Supper Church at Heirloom">
+<meta property="og:description" content="Sign up to bring a main, side or dessert. Everyone's welcome.">
+<link rel="icon" href="images/logo-badge.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e4a36">
+<link rel="apple-touch-icon" href="images/app-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Heirloom">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<script src="theme.js?v=20261206a"></script>
+<link rel="stylesheet" href="styles.css?v=20261206a">
+<style>
+  .page { padding-top: 26px; padding-bottom: 48px; display: grid; gap: 34px; max-width: 900px; }
+  .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+  .intro { background: var(--forest-fill); color: #fff; padding-block: 34px 30px; }
+  .intro .kicker { color: var(--sage); font-family: var(--f-label); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  .intro h1 { font-size: clamp(34px, 6vw, 50px); margin: 6px 0 8px; } .intro p { margin: 0; max-width: 640px; color: #e2e8df; }
+  .intro .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .intro .acts a.ghost { color: #fff; border-color: rgba(255,255,255,.5); }
+  .sec h2 { font-size: clamp(24px, 4vw, 30px); color: var(--forest); margin: 0 0 6px; }
+  .sec > .sub { margin: 0 0 14px; color: var(--ink-soft); }
+  .sundays { display: grid; gap: 14px; }
+  .sun { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 18px 16px; display: grid; gap: 10px; }
+  .sun.first { border-top: 5px solid var(--wheat); }
+  .sun h3 { margin: 0; font-size: 22px; color: var(--forest-deep); display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .sun h3 small { font-family: var(--f-label); font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--barn); font-weight: 700; }
+  .sun .daynote { margin: 0; color: var(--ink-soft); }
+  .main-line { margin: 0; font-size: 16px; } .main-line .need { color: #8e2f27; font-weight: 700; }
+  .bring { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .bring li { display: flex; gap: 8px; align-items: baseline; font-size: 15px; } .bring .k { font-family: var(--f-label); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); min-width: 62px; }
+  .sun .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .skipnote { color: var(--ink-soft); font-size: 14px; margin: 0; }
+  .notes { display: grid; gap: 14px; }
+  .note { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+  .note h3 { margin: 0 0 2px; font-size: 21px; color: var(--forest-deep); } .note .meta { margin: 0 0 8px; color: var(--ink-soft); font-size: 13.5px; }
+  .note .body { overflow-wrap: anywhere; } .note .body img { max-width: 100%; border-radius: 10px; } .note .body p { margin: 0 0 10px; }
+  .note.clip .body { max-height: 220px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .recs { display: grid; gap: 8px; }
+  .rec { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--paper); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow); }
+  .rec .play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--forest); color: #fff; font-size: 16px; cursor: pointer; }
+  .rec b { display: block; } .rec small { color: var(--ink-soft); } .rec audio { grid-column: 1 / -1; width: 100%; }
+  .song { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; display: grid; gap: 6px; }
+  .song h3 { margin: 0; font-size: 22px; } .song .lyr { white-space: pre-line; color: var(--ink-soft); margin-top: 6px; }
+  .evs { display: grid; gap: 8px; } .ev { background: var(--paper); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; }
+  .ev b { display: block; } .ev small { color: var(--ink-soft); }
+  .books { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+  .book { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: start; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
+  .book img, .book .nocover { width: 84px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: var(--tint-sage); display: grid; place-items: center; font-size: 30px; }
+  .book h3 { margin: 0; font-size: 18px; } .book p { margin: 2px 0 0; color: var(--ink-soft); font-size: 14.5px; }
+  .empty-s { color: var(--muted); margin: 0; }
+  dialog.sd { border: 0; border-radius: 18px; padding: 20px; width: min(460px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); box-shadow: 0 24px 70px rgba(0,0,0,.3); }
+  dialog.sd::backdrop { background: rgba(20, 30, 22, .5); }
+  .sd h2 { margin: 0 0 4px; font-size: 22px; } .sd p.s { margin: 0 0 12px; color: var(--ink-soft); }
+  .sd label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+  .sd input, .sd select { font: inherit; font-weight: 400; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface, #fff); color: var(--ink); min-height: 42px; }
+  .sd .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 420px) { .sd .two { grid-template-columns: 1fr; } }
+  .sd .hp { position: absolute; left: -5000px; }
+  .sd .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; } .sd .err { color: #8e2f27; margin: 0 0 8px; font-weight: 600; }
+  .sd .fine { font-size: 12.5px; color: var(--ink-soft); margin: 4px 0 0; font-weight: 400; }
+  .thanks { background: #e7efe4; color: var(--forest-deep); border-radius: 12px; padding: 12px 14px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="Heirloom Activities">
+        <img class="badge" src="images/logo-badge.png" alt="">
+      </a>
+      <nav class="nav" aria-label="Main"><a class="btn btn-outline btn-sm nav-cal" href="church.html">Log in</a></nav>
+    </div>
+  </header>
+  <section class="intro"><div class="wrap" style="max-width:900px">
+    <span class="kicker">Heirloom church family</span>
+    <h1>Supper Church</h1>
+    <p>Sunday evenings we share a meal and worship together, and everyone's welcome. Sign up below to bring the main dish, a side or a dessert.</p>
+    <div class="acts"><a class="btn btn-primary btn-sm" href="#suppers">Sign up to bring something</a><a class="btn btn-outline btn-sm ghost" href="#from-brit">Notes &amp; recordings</a></div>
+  </div></section>
+  <main class="wrap page" id="app" aria-live="polite"><p class="loading">Loading…</p></main>
+  <footer class="site-footer"><div class="wrap"><div class="footer-small" style="border:0;margin:0;padding:0"><p><img src="images/logo-wordmark-white.svg" alt="Heirloom East Bay" style="width:170px;margin-bottom:12px"></p><p id="footLine"></p></div></div></footer>
+
+<script src="config.js?v=20261206a"></script>
+<script src="common.js?v=20261206a"></script>
+<script src="sunday.js?v=20261206a"></script>
+</body>
+</html>
