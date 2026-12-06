@@ -6,7 +6,9 @@
   const C = window.HEIRLOOM, H = window.HL, app = document.getElementById("app");
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const day = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", Object.assign({ timeZone: "UTC" }, o || { weekday: "long", month: "long", day: "numeric" }));
+  // Dates come as "2026-12-13"; anything else (a full date and time) is read as-is
+  const day = (d, o) => { const v = String(d || ""), t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + "T12:00:00Z") : new Date(v);
+    return isNaN(t) ? "" : t.toLocaleDateString("en-US", Object.assign({ timeZone: /^\d{4}-\d{2}-\d{2}$/.test(v) ? "UTC" : "America/Los_Angeles" }, o || { weekday: "long", month: "long", day: "numeric" })); };
   const tm = hm => { if (!hm) return ""; const [h, m] = hm.split(":").map(Number); return ((h % 12) || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); };
   $("#footLine").textContent = `${C.ADDRESS} · ${C.EMAIL}`;
   let D = null, thanks = "";
@@ -34,7 +36,7 @@
       <p class="main-line">🍲 ${s.main ? `Main dish: <b>${esc(s.main.what || "Main dish")}</b> · ${esc(s.main.name)}` : `<span class="need">The main dish is still needed.</span>`}</p>
       ${list ? `<div><p style="margin:0 0 4px;font-weight:600">Sides &amp; desserts</p>${list}</div>` : `<p class="skipnote">No sides or desserts yet.</p>`}
       <div class="acts">${s.main ? "" : `<button type="button" class="btn btn-primary btn-sm" data-bring="${esc(s.date)}" data-kind="Main">I'll make the main</button>`}
-        <button type="button" class="btn ${s.main ? "btn-primary" : "btn-outline"} btn-sm" data-bring="${esc(s.date)}" data-kind="Side">Bring a side or dessert</button></div></article>`;
+        <button type="button" class="btn btn-outline btn-sm" data-bring="${esc(s.date)}" data-kind="Side">Bring a side or dessert</button></div></article>`;
   }
 
   function noteHtml(n) { return n.format === "html" ? H.sanitize(n.note) : esc(n.note).replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>").replace(/^/, "<p>") + "</p>"; }
@@ -56,7 +58,7 @@
         ${D.song.youtube ? `<p style="margin:6px 0 0"><a class="btn btn-outline btn-sm" href="https://www.youtube.com/watch?v=${esc(D.song.youtube)}" target="_blank" rel="noopener">▶ Listen on YouTube</a></p>` : ""}
         ${D.song.lyrics ? `<div class="lyr">${esc(D.song.lyrics)}</div>` : ""}${D.song.copyright ? `<small style="color:var(--ink-soft)">${esc(D.song.copyright)}</small>` : ""}</div></section>` : ""}
       ${(D.events || []).length ? `<section class="sec"><h2>Church events</h2><div class="evs">${D.events.slice(0, 6).map(e => `<div class="ev"><b>${esc(e.title)}</b>
-        <small>${esc(day(e.next))}${e.allDay ? "" : e.start ? " · " + esc(tm(e.start)) + (e.end ? "–" + esc(tm(e.end)) : "") : ""}${e.location ? " · " + esc(e.location) : ""}</small></div>`).join("")}</div></section>` : ""}
+        <small>${esc(day(e.next || e.date))}${e.allDay ? "" : e.start ? " · " + esc(tm(e.start)) + (e.end ? "–" + esc(tm(e.end)) : "") : ""}${e.location ? " · " + esc(e.location) : ""}</small></div>`).join("")}</div></section>` : ""}
       ${(D.books || []).length ? `<section class="sec"><h2>Books we're reading</h2><div class="books">${D.books.map(b => `<article class="book">${b.cover ? `<img src="${esc(b.cover)}" alt="Cover of ${esc(b.title)}" loading="lazy">` : `<div class="nocover" aria-hidden="true">📚</div>`}
         <div><h3>${esc(b.title)}</h3>${b.author ? `<p>${esc(b.author)}</p>` : ""}${b.buy ? `<p><a href="${esc(b.buy)}" target="_blank" rel="noopener">Get it${b.buyLabel ? " at " + esc(b.buyLabel) : ""} ↗</a></p>` : ""}</div></article>`).join("")}</div>
         <p style="margin:10px 0 0"><a href="books.html">All our books, past and present →</a></p></section>` : ""}
@@ -131,10 +133,11 @@
   (async function load() {
     if (!C.API_URL) { D = demo(); return draw(); }
     try {
-      const cached = readLS("heirloom-sunday-v1"); if (cached && Date.now() - cached.at < 864e5) { D = cached.d; draw(); }
+      // A copy from the last visit shows right away (only if it has Sundays), then the latest replaces it
+      const cached = readLS("heirloom-sunday-v2"); if (cached && Date.now() - cached.at < 6 * 36e5 && cached.d && (cached.d.sundays || []).length) { D = cached.d; draw(); }
       const r = await (await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "churchPublic" }) })).json();
       if (!r.ok) throw new Error(r.error || "Couldn't load");
-      D = r; draw(); try { localStorage.setItem("heirloom-sunday-v1", JSON.stringify({ at: Date.now(), d: r })); } catch (e) { /* fine */ }
+      D = r; draw(); try { localStorage.removeItem("heirloom-sunday-v1"); localStorage.setItem("heirloom-sunday-v2", JSON.stringify({ at: Date.now(), d: r })); } catch (e) { /* fine */ }
     } catch (e) { if (!D) app.innerHTML = `<p class="loading">We couldn't load this right now. <a href="">Try again</a></p>`; }
   })();
 })();
