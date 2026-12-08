@@ -268,6 +268,7 @@
       <div class="wk-btns"><button class="btn btn-outline btn-sm" id="wkPrev">Preview</button><button class="btn btn-forest btn-sm" id="wkNow"${w.empty ? " disabled" : ""}>Send now</button>
         <button class="btn btn-outline btn-sm" id="wkLater">Send later…</button>${w.auto === false ? (w.status === "Later" ? `<button class="quiet" id="wkAuto">Cancel the scheduled time</button>` : "") : w.status === "Auto" ? `<button class="quiet" id="wkHold">Hold</button>` : `<button class="quiet" id="wkAuto">Back to Monday morning</button>`}<button class="quiet del" id="wkSkip">Skip this week</button></div>
       <label class="wk-auto"><input type="checkbox" id="wkAutoOn"${w.auto ? " checked" : ""}><span><b>Send it automatically every Monday morning</b><small>Off for now, so nothing goes out unless you send it. Once you're comfortable with the routine, tick this and it goes out on its own with whatever you've added that week. You can still skip, hold or send later any week.</small></span></label>
+      ${data.discord ? `<label class="wk-auto"><input type="checkbox" id="wkNudge"${w.nudge !== false ? " checked" : ""}><span><b>Thursday Discord nudge</b><small>If Sunday still has no main dish on Thursday morning, post one reminder to #church-fam asking who can make it.</small></span></label>` : ""}
       ${w.last ? `<p class="wk-last">Last sent: week of ${esc(fmt(w.last.week, { month: "short", day: "numeric" }))}, to ${w.last.to} ${w.last.to === 1 ? "person" : "people"}.</p>` : ""}
     </section>`;
   }
@@ -288,6 +289,8 @@
       openDlg(`<h2>Send it automatically?</h2><p>Every Monday morning, the email goes out on its own to the church family with whatever notes and recordings you've added that week. Weeks with nothing new don't send.</p><p>You can still skip, hold or send later any week, or untick this any time.</p>
         <div class="btns"><button class="btn btn-outline btn-sm" data-x>Not yet</button><button class="btn btn-forest btn-sm" id="go">Yes, send it automatically</button></div>`);
       dlgIn.querySelector("[data-x]").onclick = () => dlg.close(); $("#go").onclick = () => { dlg.close(); act("autosend", { on: true }, "Done. It'll go out on its own each Monday morning."); }; };
+    if ($("#wkNudge")) $("#wkNudge").onchange = e => { const on = e.currentTarget.checked;
+      act("nudge", { on }, on ? "The Thursday nudge is on." : "The Thursday nudge is off. Nothing posts about main dishes."); };
     $("#wkLater").onclick = () => {
       const w = data.weekly.week, end = addDaysYmd(w, 6), def = (data.weekly.sendAt || w + " 07:00").replace(" ", "T");
       openDlg(`<h2>Send later</h2><p>Pick a day and time this week (by ${esc(fmt(end, { weekday: "long", month: "short", day: "numeric" }))}).</p>
@@ -875,7 +878,7 @@
     if (!S.weekly.week) { S.weekly.week = S.thisWeek; S.weekly.sendAt = S.thisWeek + " 07:00"; }
     if (b.action === "churchWeekly") { const W = S.weekly;
       if (b.op === "now" || b.op === "skip") { W.last = b.op === "now" ? { week: W.week, to: W.count } : W.last; W.week = addDaysYmd(W.week, 7); W.sendAt = W.week + " 07:00"; W.status = "Auto"; W.notes = 0; W.recordings = 0; W.empty = true; }
-      if (b.op === "later") { W.status = "Later"; W.sendAt = b.at.replace("T", " "); } if (b.op === "hold") { W.status = "Hold"; } if (b.op === "auto") { W.status = "Auto"; W.sendAt = W.week + " 07:00"; } if (b.op === "autosend") W.auto = !!b.on; }
+      if (b.op === "later") { W.status = "Later"; W.sendAt = b.at.replace("T", " "); } if (b.op === "hold") { W.status = "Hold"; } if (b.op === "auto") { W.status = "Auto"; W.sendAt = W.week + " 07:00"; } if (b.op === "autosend") W.auto = !!b.on; if (b.op === "nudge") W.nudge = !!b.on; }
     if (b.action === "churchWeeklyPreview") return Promise.resolve({ ok: true, subject: "This week at Heirloom church · " + fmt(S.weekly.week, { month: "long", day: "numeric" }), empty: S.weekly.empty,
       html: `<h1 style="font-family:Georgia,serif">This week at church</h1><div style="background:#fff;border-radius:12px;padding:16px">A sample note from Pastor Brit…</div><h2 style="font-family:Georgia,serif;color:#2e4a36">Listen this week</h2><div style="background:#fff;border-radius:12px;padding:16px">🎙️ Weekly message: Waiting well</div>` });
     if (b.action === "churchDay") { const sd = S.sundays.find(x => x.date === b.sunday); const all2 = [sd.main].concat(sd.bringing).filter(Boolean);

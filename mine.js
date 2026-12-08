@@ -134,10 +134,10 @@
       <div>
         <h3>${esc(e.title)}</h3>
         <p class="when">${esc(e.when)}${e.location ? " · " + esc(e.location) : ""}</p>
-        <div class="row">${statusChip(e)}${rsvp}</div>
+        <div class="row">${statusChip(e)}${e.cohost ? `<span class="status">Co-hosting${e.host ? " with " + esc(e.host) : ""}</span>` : ""}${rsvp}</div>
         <div class="acts">
           ${edit && !e.past ? `<a class="btn btn-primary btn-sm" href="${esc(edit)}">Edit or cancel</a>` : ""}
-          ${e.until && e.status === "Published" && !e.past && window.HLDates ? `<button type="button" class="btn btn-outline btn-sm" data-dates="${esc(e.id)}">Change one date</button>` : ""}
+          ${e.until && !e.cohost && e.status === "Published" && !e.past && window.HLDates ? `<button type="button" class="btn btn-outline btn-sm" data-dates="${esc(e.id)}">Change one date</button>` : ""}
           ${guests ? `<a class="btn btn-outline btn-sm" href="${esc(guests)}" target="_blank" rel="noopener">Guest list</a>` : ""}
           ${e.status === "Published" && !e.past && /public/i.test(e.calendars || "") ? `<a class="btn btn-outline btn-sm" href="index.html?event=${encodeURIComponent(e.id)}&flyer=1">Flyer &amp; images</a>` : ""}
         </div>

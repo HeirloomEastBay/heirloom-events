@@ -213,6 +213,11 @@
       acts.push(`<button class="btn-quiet" data-act="delete">Delete</button>`);
     }
     if (RES()) acts.length = 0;
+    // Guest list + co-hosts (admins only; the server leaves these out for residents)
+    if (i.guestsUrl) acts.push(`<a class="btn btn-outline btn-sm" href="${esc(i.guestsUrl)}" target="_blank" rel="noopener">Guest list</a>`);
+    if (!RES() && (i.kind === "form" || (i.kind === "calendar" && which === "public" && i.rsvp)) && !past)
+      acts.push(`<button class="btn btn-outline btn-sm" data-act="cohosts">Co-hosts${i.cohosts && i.cohosts.length ? " (" + i.cohosts.length + ")" : ""}</button>`);
+    if (i.cohosts && i.cohosts.length) chips.push(`<span class="status">Co-hosts: ${esc(i.cohosts.join(", "))}</span>`);
     if (which === "public" && !past && !i.hidden && !/^(Declined|Cancelled|Unpublished)$/.test(i.status || "") && window.HLFlyer)
       acts.push(`<button class="btn btn-outline btn-sm" data-act="flyer">Flyer &amp; images</button>`);
     const img = i.image ? `<img class="thumb" src="${esc(i.image)}" alt="" loading="lazy">` : `<div class="thumb">${ICON_CAL}</div>`;
@@ -285,6 +290,19 @@
         kind === "hide" ? `“${i.title}” is hidden from the website.` : `“${i.title}” is back on the website.`);
     }
     if (kind === "image") pickImage(i);
+    if (kind === "cohosts") {
+      openDlg(`<h2>Co-hosts for “${esc(i.title)}”</h2>
+        <p>Co-hosts see this event in their <b>My events</b> when they're signed in, with its guest list${i.kind === "form" ? ", and can edit or cancel it just like the person who posted it" : ""}. Nobody gets an email about this.</p>
+        <label class="lbl" for="coh">Their emails <span class="opt">(one per line, or separated by commas)</span></label>
+        <textarea id="coh" rows="3" autofocus placeholder="friend@example.com">${esc((i.cohosts || []).join("\n"))}</textarea>
+        <div class="btns"><button class="btn btn-outline btn-sm" onclick="this.closest('dialog').close()">Never mind</button><button class="btn btn-forest btn-sm" id="go">Save co-hosts</button></div>`);
+      $("#go").onclick = e => {
+        const raw = $("#coh").value, bad = raw.split(/[\s,;]+/).filter(x => x && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+        if (bad.length) { if (!dlgIn.querySelector(".msg.err")) dlgIn.insertAdjacentHTML("beforeend", `<p class="msg err"></p>`); dlgIn.querySelector(".msg.err").textContent = "That doesn't look like an email: " + bad[0]; return; }
+        run(e.currentTarget, i.kind === "form" ? { action: "adminCohosts", id: i.id, cohosts: raw } : { action: "adminCohosts", key: i.key, title: i.title, cohosts: raw },
+          raw.trim() ? `Saved co-hosts for “${i.title}”.` : `Removed the co-hosts from “${i.title}”.`);
+      };
+    }
     if (kind === "flyer") {
       openDlg(`<h2>Flyer &amp; images</h2><p>For “${esc(i.title)}”, ${esc(i.when)}. Made fresh from the event's current photo and details each time, so if you change something, just make a new one.</p><div id="flyBox"></div>
         <div class="btns"><button class="btn btn-outline btn-sm" onclick="this.closest('dialog').close()">Done</button></div>`);

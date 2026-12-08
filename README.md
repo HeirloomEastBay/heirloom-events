@@ -346,6 +346,12 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 86 (Dec 6) · Co-hosts, guest lists for admins, quieter #church-fam
+- Admin page: every event with RSVPs has a **Guest list** button (admins only).
+- Admin page: **Co-hosts** button on each event. Co-hosts see the event and its guest list in My events, and can edit or cancel it like the poster (events made in the form). No emails when you add them.
+- Run `setup` once (adds a "Co-hosts" column to Submissions and Calendar extras).
+- #church-fam is quieter: no posts when someone takes or drops the main dish, no Saturday roundup. One Thursday-morning nudge if Sunday has no main, with an on/off checkbox in the church page's "This week's email" card. Church notes only post to Discord when the box is ticked (unticked by default).
+
 ### Round 2 (Nov 16b)
 
 - **Welcome popup** appears right after the sign-in code. **Power tools agreement** pops up at the next sign-in after an
@@ -368,8 +374,8 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   A Sunday with no main is highlighted. Sign-ups live on the **Supper Church** tab of the Sheet.
 - **Notes:** any admin can write one (bold, italics, lists, links), on its own or tied to a Sunday. They live on the **Church notes** tab.
 - **Dietary counts** come from church-family profiles, with no names.
-- **Discord:** add a row for `#church-fam` on the "Discord channels" tab (name + webhook URL, Active ticked). Then a new main
-  dish, a midweek nudge when Sunday has no main, a Saturday roundup, and notes (when the box is ticked) post there.
+- **Discord:** add a row for `#church-fam` on the "Discord channels" tab (name + webhook URL, Active ticked). Then a Thursday nudge when
+  Sunday has no main (can be switched off on the church page), and notes/recordings (when the box is ticked) post there.
   The channel name is the "Supper Church: Discord channel" setting. No row = nothing posts.
 - The "What is Supper Church?" words are at the top of `church.js` (`ABOUT`).
 
