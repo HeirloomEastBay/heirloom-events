@@ -346,6 +346,11 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 87 (Dec 20) · Hide alerts on Home
+- Every alert on Home has an **×** that hides it from your own Home (other admins still see it). It comes back by itself if something about it changes (new edits waiting, another new volunteer). **Show N hidden** brings them all back.
+- Event requests for dates that have already passed no longer show as alerts.
+- Code.gs only needs pasting + New version (no setup).
+
 ### Round 86 (Dec 6) · Co-hosts, guest lists for admins, quieter #church-fam
 - Admin page: every event with RSVPs has a **Guest list** button (admins only).
 - Admin page: **Co-hosts** button on each event. Co-hosts see the event and its guest list in My events, and can edit or cancel it like the poster (events made in the form). No emails when you add them.

@@ -52,6 +52,11 @@
   .al .s { display: block; color: var(--ink-soft); font-size: 14px; }
   .al .done { appearance: none; border: 1.5px solid var(--line); background: var(--paper); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 700; color: var(--forest); cursor: pointer; min-height: 38px; }
   .al .done:hover { border-color: var(--forest); }
+  .al-acts { display: flex; align-items: center; gap: 6px; }
+  .al .hide { appearance: none; border: 0; background: none; width: 38px; height: 38px; border-radius: 50%; font-size: 22px; line-height: 1; color: var(--ink-soft); cursor: pointer; display: grid; place-items: center; margin-right: -6px; }
+  .al .hide:hover, .al .hide:focus-visible { background: var(--paper); color: var(--ink); }
+  .al-hid { margin: 10px 0 0; text-align: right; }
+  .al-hid .linkish { appearance: none; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13.5px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
   .empty-s { margin: 0; color: var(--muted); font-size: 14.5px; }
   .days { display: grid; gap: 14px; }
   .day h3 { margin: 0 0 6px; font-family: var(--f-label); font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
@@ -142,6 +147,6 @@
 <script src="nav.js?v=20261203b"></script>
 <script src="install.js?v=20261203b"></script>
 <script src="welcome.js?v=20261203b"></script>
-<script src="home.js?v=20261203b"></script>
+<script src="home.js?v=20261220a"></script>
 </body>
 </html>

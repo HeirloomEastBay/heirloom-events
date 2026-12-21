@@ -58,7 +58,7 @@
       const r = await call({ action: "homeGet", part });
       clearTimeout(slow);
       ["first", "roles", "email", "today"].forEach(k => { if (r[k] !== undefined) D[k] = r[k]; });
-      ({ core: ["alerts", "mine", "alertKinds", "alertEmails"], week: ["week"], shifts: ["shifts"], church: ["church", "pastor"] })[part].forEach(k => { D[k] = r[k] === undefined ? null : r[k]; });
+      ({ core: ["alerts", "alertsHidden", "mine", "alertKinds", "alertEmails"], week: ["week"], shifts: ["shifts"], church: ["church", "pastor"] })[part].forEach(k => { D[k] = r[k] === undefined ? null : r[k]; });
       state[part] = (r.failed || []).length ? "failed" : "done";
       if (PARTS.every(p => state[p] === "done")) keep(D);
     } catch (err) {
@@ -108,9 +108,10 @@
     return `<section class="hcard alerts" aria-labelledby="hA"><header><h2 id="hA">Alerts${list.length ? ` · ${list.length}` : ""}</h2>${D.alertKinds ? `<a href="#" id="aPrefs">Email me about…</a>` : ""}</header>
       ${list.length ? `<ul class="al">${list.slice(0, 12).map((a, i) => `<li>
           <${a.link ? `a class="go" href="${esc(a.link)}"` : "div"}><span class="t">${esc(a.type)}</span><b>${esc(a.title)}</b>${a.sub ? `<span class="s">${esc(a.sub)}</span>` : ""}</${a.link ? "a" : "div"}>
-          ${a.id ? `<button type="button" class="done" data-done="${esc(a.id)}">Done</button>` : a.link ? `<a class="more" href="${esc(a.link)}">${a.kind === "events" ? "Review" : "Open"}</a>` : ""}</li>`).join("")}</ul>
+          <span class="al-acts">${a.id ? `<button type="button" class="done" data-done="${esc(a.id)}">Done</button>` : a.link ? `<a class="more" href="${esc(a.link)}">${a.kind === "events" ? "Review" : "Open"}</a>` : ""}${a.key ? `<button type="button" class="hide" data-hide="${esc(a.key)}" aria-label="Hide this alert" title="Hide from my Home">×</button>` : ""}</span></li>`).join("")}</ul>
           ${list.length > 12 ? `<p class="empty-s">And ${list.length - 12} more.</p>` : ""}`
         : `<p class="empty-s">All caught up. Nothing waiting for you.</p>`}
+      ${D.alertsHidden ? `<p class="al-hid"><button type="button" class="linkish" id="aUnhide">Show ${D.alertsHidden} hidden</button></p>` : ""}
     </section>`;
   }
   function prefsDialog() {
@@ -290,6 +291,18 @@
       try { const r = await call({ action: "homeAlertDone", id: b.dataset.done, part: "core" }); D.alerts = r.alerts; draw(); flash("Cleared for everyone."); }
       catch (err) { b.disabled = false; b.textContent = "Done"; flash(err.message, true); }
     });
+    // × on an alert: hide it from your own Home (it comes back if something about it changes)
+    app.querySelectorAll("[data-hide]").forEach(b => b.onclick = async () => {
+      const li = b.closest("li"); li.style.opacity = ".4"; b.disabled = true;
+      try { const r = await call({ action: "homeAlertHide", key: b.dataset.hide, part: "core" }); D.alerts = r.alerts || []; D.alertsHidden = r.alertsHidden || 0; keep(D); draw(); flash("Hidden from your Home. It'll come back if anything changes."); }
+      catch (err) { li.style.opacity = ""; b.disabled = false; flash(err.message, true); }
+    });
+    const un = $("#aUnhide");
+    if (un) un.onclick = async () => {
+      un.disabled = true;
+      try { const r = await call({ action: "homeAlertUnhide", part: "core" }); D.alerts = r.alerts || []; D.alertsHidden = 0; keep(D); draw(); }
+      catch (err) { un.disabled = false; flash(err.message, true); }
+    };
     app.querySelectorAll("[data-mdone]").forEach(b => b.onclick = async () => {
       const it = D.shifts.monthly.items.find(i => i.id === b.dataset.mdone), on = !it.done;
       b.disabled = true; b.innerHTML = `<span class="spinner"></span>`;
@@ -343,10 +356,10 @@
           { id: "e2_1", title: "Sound Bath at the Sanctuary", start: at(2, 19), end: at(2, 20, 30), location: "Yurt", source: "soundbird" }, { id: "r2", title: "Room 2: Kim Lee (Lindsey's sister)", start: plus(3) + "T00:00:00.000Z", end: plus(5) + "T00:00:00.000Z", allDay: true, residents: true },
           { id: "e3_1", title: "Supper Church", start: at(5, 17, 30), end: at(5, 19), location: "Farmhouse" }].filter(e => resident || !e.residents),
         mine: { upcoming: who === "other" ? 3 : 1, waiting: who === "other" ? 1 : 0 } };
-      if (admin) { demoD.alerts = [{ id: "", kind: "events", type: "Event request", title: "Knit & Sip on the Porch", sub: "Sue Miller · Sat, Nov 22", link: "admin.html" },
-          { id: "A1", kind: "trainings", type: "Training request", title: "Ana Diaz · Goat milking", sub: "", link: "admin.html?tab=people" },
-          { id: "A2", kind: "sabbath", type: "Sabbath 365 request", title: "Jo Rivera", sub: "Nov 29 – Dec 6 · 7 nights", link: "stays.html" },
-          { id: "", kind: "volunteers", type: "New volunteers", title: "2 new volunteers to contact", sub: "Kim Lee, Sam Ortiz", link: "admin.html?tab=people" }];
+      if (admin) { demoD.alerts = [{ key: "demo1", id: "", kind: "events", type: "Event request", title: "Knit & Sip on the Porch", sub: "Sue Miller · Sat, Nov 22", link: "admin.html" },
+          { key: "demo2", id: "A1", kind: "trainings", type: "Training request", title: "Ana Diaz · Goat milking", sub: "", link: "admin.html?tab=people" },
+          { key: "demo3", id: "A2", kind: "sabbath", type: "Sabbath 365 request", title: "Jo Rivera", sub: "Nov 29 – Dec 6 · 7 nights", link: "stays.html" },
+          { key: "demo4", id: "", kind: "volunteers", type: "New volunteers", title: "2 new volunteers to contact", sub: "Kim Lee, Sam Ortiz", link: "admin.html?tab=people" }];
         demoD.alertKinds = [["events", "New event requests (and changes waiting for review)"], ["volunteers", "New volunteers"], ["trainings", "Training requests"], ["stays", "Guest stays booked by residents"], ["sabbath", "Sabbath 365 applications and date requests"], ["residency", "Resident interest forms"], ["chores", "Chore chart changes (slots taken or given up, coverage)"], ["venues", "Venue reservations"]];
         demoD.alertEmails = ["events", "volunteers", "trainings", "stays", "sabbath", "residency"]; }
       if (resident || volunteer) demoD.shifts = { mine: [{ date: plus(1), title: "Animal chores (AM)", time: "7–8am", kind: "chore" }, { date: plus(4), title: "Farm Work Day", time: "9am–12pm", kind: "signup" }],
@@ -368,6 +381,8 @@
       return { ok: true, more: n < 8, events: Array.from({ length: 8 }, (_, i) => { const d = new Date(base.getTime() + (i + 1) * 86400000 * 1.5); d.setHours(10, 0, 0, 0);
         return { id: "m" + n + "_" + i, title: ["Chicken Tractor build", "Knit night", "Garden workday", "Sound Bath", "Potluck", "Bee walk", "Kids craft hour", "Prayer walk"][i], start: d.toISOString(), end: new Date(d.getTime() + 7200000).toISOString(), location: "Event Barn", photo: i % 3 === 0 ? "images/chickens.jpg" : "" }; }) }; }
     if (b.action === "homeAlertDone") demoD.alerts = demoD.alerts.filter(a => a.id !== b.id);
+    if (b.action === "homeAlertHide") { demoD.hiddenAl = (demoD.hiddenAl || []).concat(demoD.alerts.filter(a => a.key === b.key)); demoD.alerts = demoD.alerts.filter(a => a.key !== b.key); demoD.alertsHidden = demoD.hiddenAl.length; }
+    if (b.action === "homeAlertUnhide") { demoD.alerts = demoD.alerts.concat(demoD.hiddenAl || []); demoD.hiddenAl = []; demoD.alertsHidden = 0; }
     if (QS.has("slow") && b.part === QS.get("slow")) return new Promise(() => {});
     if (b.action === "homeAlertPrefs") demoD.alertEmails = b.kinds;
     return new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(demoD))), 250));
