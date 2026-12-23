@@ -346,6 +346,13 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 88 (Dec 22) · Room safeguard, and "Make it a guest stay"
+- Anything typed straight into the **public** Google Calendar with a room number in its name ("Rooms 1-3: Sam & family") stays off the website, Home and the Squarespace embed. Admins see it under Admin → Public calendar → **Waiting for review**, and as an alert on Home.
+- **Make it a guest stay** books the room (Guest stays tab), puts it on the residents' calendar, then takes it off the public one. It checks for double-booking first, and a backup copy goes on the Admin log tab.
+- **Show on website** is for things that aren't stays. It's saved as SHOW in the "Hidden" column of Calendar extras, and can be undone.
+- Partner imports and events from the form work as before. People who subscribe to the public Google Calendar itself can still see an event there until it's moved.
+- Code.gs only needs pasting + New version (no setup).
+
 ### Round 87 (Dec 20) · Hide alerts on Home
 - Every alert on Home has an **×** that hides it from your own Home (other admins still see it). It comes back by itself if something about it changes (new edits waiting, another new volunteer). **Show N hidden** brings them all back.
 - Event requests for dates that have already passed no longer show as alerts.

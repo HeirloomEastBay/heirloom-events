@@ -55,7 +55,7 @@
 
   /* ---------- Tabs ---------- */
   if (qs.get("tab") === "volunteers") qs.set("tab", "people"); // the Volunteers tab is part of People now
-  const state = { tab: ["public", "residents", "photos", "chores", "people", "stays", "venues", "church", "log"].includes(qs.get("tab")) ? qs.get("tab") : "public", view: "upcoming", q: "", cache: {}, viewer: "" };
+  const state = { tab: ["public", "residents", "photos", "chores", "people", "stays", "venues", "church", "log"].includes(qs.get("tab")) ? qs.get("tab") : "public", view: qs.get("view") === "review" ? "review" : "upcoming", q: "", cache: {}, viewer: "" };
   const RES = () => state.viewer === "resident";
   // Residents get a lighter panel: no People tab, calendars to look at, add photos and chores
   function setViewer(v) {
@@ -157,7 +157,7 @@
 
   function renderList(which, items) {
     const list = $("#list"); if (!list) return;
-    const isReview = i => i.kind === "form" && (/^(Pending|Approved)$/.test(i.status) || i.changesPending);
+    const isReview = i => i.held || i.kind === "form" && (/^(Pending|Approved)$/.test(i.status) || i.changesPending);
     const n = items.filter(isReview).length;
     const nb = $("#nReview"); if (nb) { nb.hidden = !n || state.view === "past"; nb.textContent = n; }
     let shown = state.view === "review" ? items.filter(isReview) : items;
@@ -193,6 +193,8 @@
       if (i.customImage) chips.push(`<span class="status">Our image</span>`);
     } else {
       chips.push(`<span class="status src">Added in Google Calendar</span>`);
+      if (i.held) chips.push(`<span class="status pending">Hidden from the website: looks like a guest stay</span>`);
+      if (i.roomShown) chips.push(`<span class="status">Shown on the website, even with a room number</span>`);
       if (i.hostName) chips.push(`<span class="status">Hosted by ${esc(i.hostName === "Community member" ? "a community member" : i.hostName)}</span>`);
     }
     if (i.recurring || i.more) chips.push(`<span class="status">${esc(i.repeatText || "Repeats")}${i.more ? ` · ${i.more} more date${i.more > 1 ? "s" : ""}` : ""}</span>`);
@@ -208,6 +210,9 @@
         `<button class="btn btn-outline btn-sm" data-act="${i.hidden ? "unhide" : "hide"}">${i.hidden ? "Show on website" : "Hide from website"}</button>`);
       else acts.push(`<span class="hint" style="margin:0;font-size:13.5px">Copied here from ${esc(i.partner)} automatically.</span>`);
     } else {
+      if (i.stay) acts.push(`<button class="btn btn-primary btn-sm" data-act="makestay">Make it a guest stay</button>`);
+      if (i.held) acts.push(`<button class="btn btn-outline btn-sm" data-act="roomshow">Show on website</button>`);
+      if (i.roomShown) acts.push(`<button class="btn btn-outline btn-sm" data-act="roomhide">Hide from website</button>`);
       if (!past) acts.push(`<a class="btn btn-forest btn-sm" href="${editHref(which, i)}">Edit</a>`);
       if (!past && i.recurring && window.HLDates) acts.push(`<button class="btn btn-outline btn-sm" data-act="dates">Change one date</button>`);
       acts.push(`<button class="btn-quiet" data-act="delete">Delete</button>`);
@@ -218,7 +223,7 @@
     if (!RES() && (i.kind === "form" || (i.kind === "calendar" && which === "public" && i.rsvp)) && !past)
       acts.push(`<button class="btn btn-outline btn-sm" data-act="cohosts">Co-hosts${i.cohosts && i.cohosts.length ? " (" + i.cohosts.length + ")" : ""}</button>`);
     if (i.cohosts && i.cohosts.length) chips.push(`<span class="status">Co-hosts: ${esc(i.cohosts.join(", "))}</span>`);
-    if (which === "public" && !past && !i.hidden && !/^(Declined|Cancelled|Unpublished)$/.test(i.status || "") && window.HLFlyer)
+    if (which === "public" && !past && !i.hidden && !i.held && !/^(Declined|Cancelled|Unpublished)$/.test(i.status || "") && window.HLFlyer)
       acts.push(`<button class="btn btn-outline btn-sm" data-act="flyer">Flyer &amp; images</button>`);
     const img = i.image ? `<img class="thumb" src="${esc(i.image)}" alt="" loading="lazy">` : `<div class="thumb">${ICON_CAL}</div>`;
     return `<article class="arow${i.hidden || past ? " dim" : ""}">${img}
@@ -226,6 +231,23 @@
         <p class="when">${esc(i.when)}${i.location ? " · " + esc(i.location) : ""}</p>
         <div class="chips2">${chips.join("")}</div>
         <div class="acts">${acts.join("")}</div></div></article>`;
+  }
+
+  /* ---------- A guest stay that was typed into the public calendar ---------- */
+  function makeStay(i) {
+    const s = i.stay, rooms = (state.cache["public|upcoming"] || state.cache["public|review"] || {}).guestRooms || [];
+    openDlg(`<h2>Make it a guest stay</h2><p>This books the room, puts it on the residents' calendar and takes “${esc(i.title)}” off the public one. Nobody gets an email.</p>
+      <form id="msF"><span class="lbl">Room</span><div style="display:flex;gap:6px 16px;flex-wrap:wrap;margin:4px 0 12px">${rooms.map(r => `<label class="chk" style="display:flex;gap:7px;align-items:center;min-height:36px"><input type="checkbox" name="rooms" value="${esc(r.room)}"${s.rooms.includes(r.room) && !r.occupied ? " checked" : ""}${r.occupied ? " disabled" : ""}> ${esc(r.room)}${r.occupied ? " (occupied)" : ""}</label>`).join("")}</div>
+      <label class="lbl" for="msG">Guest</label><input id="msG" style="width:100%;min-height:44px;padding:8px 12px;border:1px solid #a9a896;border-radius:9px;margin:4px 0 12px" maxlength="80" value="${esc(s.guest)}" autocomplete="off">
+      <label class="lbl" for="msP">Who they are / why <span class="opt">(optional, shows in parentheses)</span></label><input id="msP" style="width:100%;min-height:44px;padding:8px 12px;border:1px solid #a9a896;border-radius:9px;margin:4px 0 12px" maxlength="80" value="${esc(s.purpose)}" autocomplete="off">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px"><div><label class="lbl" for="msI">Check-in</label><input id="msI" type="date" style="width:100%;min-height:44px;padding:8px 10px;border:1px solid #a9a896;border-radius:9px;margin-top:4px" value="${esc(s.checkin)}"></div><div><label class="lbl" for="msO">Check-out</label><input id="msO" type="date" style="width:100%;min-height:44px;padding:8px 10px;border:1px solid #a9a896;border-radius:9px;margin-top:4px" value="${esc(s.checkout)}"></div></div>
+      <label class="chk" style="display:flex;gap:8px;align-items:center;margin:14px 0 4px"><input type="checkbox" id="msS"${s.sabbath ? " checked" : ""}> 🌿 This is a Sabbath 365 stay <span class="opt">(counts toward the year's nights)</span></label>
+      <p class="hint">Room missing? Add its number to “Guest rooms” on the Sheet's Settings tab first.</p>
+      <div class="btns"><button type="button" class="btn btn-outline btn-sm" id="msX">Never mind</button><button class="btn btn-primary btn-sm" id="msGo">Book it</button></div></form>`);
+    $("#msX").onclick = () => dlg.close();
+    $("#msF").onsubmit = e => { e.preventDefault();
+      run($("#msGo"), { action: "adminMakeStay", eventId: i.eventId, start: i.start, rooms: [...dlgIn.querySelectorAll('[name="rooms"]:checked')].map(c => c.value), guest: $("#msG").value, purpose: $("#msP").value,
+        checkin: $("#msI").value, checkout: $("#msO").value, sabbath: $("#msS").checked }, ""); };
   }
 
   /* ---------- Row actions ---------- */
@@ -236,11 +258,11 @@
     const label = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Working…`;
     try {
-      await call(body);
+      const res = await call(body);
       dlg.open && dlg.close();
       state.cache = {}; // an event can be on both calendars, so reload both
       await calendar(state.tab, true);
-      flash(okMsg);
+      flash(okMsg || res.message);
     } catch (err) {
       if (err.signedOut || err.notAdmin) { dlg.open && dlg.close(); return handle(err); }
       btn.disabled = false; btn.innerHTML = label;
@@ -285,6 +307,13 @@
       dlgIn.querySelectorAll("[data-scope]").forEach(b => b.onclick = e => run(e.currentTarget,
         { action: "adminDeleteCal", cal: which, eventId: i.eventId, start: i.start, scope: b.dataset.scope }, `Deleted “${i.title}”${b.dataset.scope === "one" && i.recurring ? " on " + day : ""}.`));
     }
+    if (kind === "makestay") return makeStay(i);
+    if (kind === "roomshow") {
+      openDlg(`<h2>Show “${esc(i.title)}” on the website?</h2><p>Anyone will be able to see it. If it's a guest staying over, choose <b>Make it a guest stay</b> instead.</p>
+        <div class="btns"><button class="btn btn-outline btn-sm" onclick="this.closest('dialog').close()">Keep it hidden</button><button class="btn btn-primary btn-sm" id="go">Show it</button></div>`);
+      $("#go").onclick = e => run(e.currentTarget, { action: "adminRoomShow", key: i.key, title: i.title, show: true }, `“${i.title}” is on the website.`);
+    }
+    if (kind === "roomhide") run({ disabled: false, innerHTML: "" }, { action: "adminRoomShow", key: i.key, title: i.title, show: false }, `“${i.title}” is hidden from the website.`);
     if (kind === "hide" || kind === "unhide") {
       run({ disabled: false, innerHTML: "" }, { action: "adminPartner", key: i.key, title: i.title, hidden: kind === "hide" },
         kind === "hide" ? `“${i.title}” is hidden from the website.` : `“${i.title}” is back on the website.`);
@@ -1160,6 +1189,7 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
      Preview mode (no backend): sample data so the page can be tried
      ============================================================ */
   const demoLib = (C.PRESETS || []).map((p, n) => ({ row: n + 2, label: p.label, keywords: p.keywords, raw: p.image, image: p.image, gallery: true, fallback: (C.FALLBACKS || []).includes(p.image), used: n % 3 }));
+  let demoRoom = "held";
   async function demo(b) {
     await new Promise(r => setTimeout(r, 350));
     const iso = (n, h) => { const d = new Date(Date.now() + n * 86400000); d.setHours(h, 0, 0, 0); return d.toISOString(); };
@@ -1172,14 +1202,18 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
     if (b.action === "adminList" && b.past) return { ok: true, items: [
       { kind: "form", id: "EV-0", title: "Fall Harvest Potluck", when: when(-12, 17, 20), start: iso(-12, 17), status: "Published", poster: "Sue", calendars: "Public", location: "The big lawn", image: "images/tomatoes.jpg" }
     ] };
-    if (b.action === "adminList") return { ok: true, items: [
+    if (b.action === "adminMakeStay") { if (!b.rooms.length) return { ok: false, error: "Pick at least one room" }; demoRoom = "stay"; return { ok: true, message: `“Rooms ${b.rooms.join(" & ")}: ${b.guest}” is booked. It's on the residents' calendar and off the public one.` }; }
+    if (b.action === "adminRoomShow") { demoRoom = b.show ? "shown" : "held"; return { ok: true }; }
+    if (b.action === "adminList") return { ok: true, guestRooms: ["1", "2", "3", "4"].map(r => ({ room: r, occupied: r === "4" })), items: (demoRoom === "stay" ? [] : [
+      { kind: "calendar", eventId: "rm1", key: "cal:public:rm1", title: "Rooms 1 & 2: Taylor family", when: when(2, 0, 1).replace(/, [^,]*$/, "") + " (all day)", start: iso(2, 0), location: "", image: "images/farmhouse.jpg", held: demoRoom === "held", roomShown: demoRoom === "shown",
+        stay: { rooms: ["1", "2"], guest: "Taylor family", purpose: "", checkin: iso(2, 12).slice(0, 10), checkout: iso(5, 12).slice(0, 10), sabbath: false } }]).concat([
       { kind: "calendar", eventId: "g1", key: "cal:public:g1", title: "Happy Hour with the Goats", when: when(1, 16, 18), start: iso(1, 16), location: "Goat pen", recurring: true, more: 7, image: "images/goats.jpg" },
       { kind: "form", id: "EV-2", title: "Knit & Sip on the Porch", when: when(3, 18, 20), start: iso(3, 18), status: "Pending", poster: "Sue Miller", email: "sue@example.com", calendars: "Public", location: "Farmhouse", image: "images/farmhouse.jpg" },
       { kind: "form", id: "EV-3", title: "Play Night", when: when(4, 19, 21), start: iso(4, 19), status: "Published", poster: "Pat Doe", calendars: "Public, Residents", location: "Autoshop", image: "images/farmhouse-lawn.jpg", rsvp: true, going: 6, spots: 12, recurring: true, repeatText: "Monthly, first Friday" },
       { kind: "partner", key: "partner:soundbird:1", title: "Sound Bath at Sunset", partner: "The Soundbird Sanctuary", when: when(5, 17, 18), start: iso(5, 17), location: "Yurt", image: "images/painting.jpg", customImage: true },
       { kind: "calendar", eventId: "b1", key: "cal:public:b1", title: "Supper Church", when: when(6, 18, 20), start: iso(6, 18), location: "Farmhouse", image: "images/farmhouse-lawn.jpg", hostName: "" },
       { kind: "partner", key: "partner:plantify:2", title: "Bed prep and cover crops", partner: "Plantify", when: when(8, 11, 14), start: iso(8, 11), location: "Paradise Community Garden", image: "images/squash-tunnel.jpg", hidden: true }
-    ] };
+    ]) };
     if (b.action === "adminLog") return { ok: true, total: 6, entries: [
       { when: "2026-11-17 18:40", who: "Lindsey Huffman", email: "lindsey.j.huffman@gmail.com", calendar: "Public", event: "Room 2: Sarah staying", action: "Deleted", details: "" },
       { when: "2026-11-17 09:12", who: "Mark Hamiter", email: "mkhamiter@gmail.com", calendar: "Public, Residents", event: "Room 2: Sarah staying", action: "Posted an event (held for review)", details: "Title mentions \"Room\"" },
