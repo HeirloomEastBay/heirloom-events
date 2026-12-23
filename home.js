@@ -149,13 +149,13 @@
       const time = e.allDay ? "All day" : t12(new Date(e.start));
       const inner = `<span class="tm">${esc(time)}</span><span class="ev-t"><b>${esc(e.title)}</b>${e.residents ? `<span class="tag">Residents</span>` : ""}${e.location ? `<span class="loc">${esc(e.location)}</span>` : ""}</span>${e.photo ? `<img class="thumb" src="${esc(e.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}`;
       EVS[e.id] = e;
-      return `<li><a href="index.html?event=${encodeURIComponent(e.ref || String(e.id).split("_")[0])}" data-ev="${esc(e.id)}">${inner}</a></li>`;
+      return `<li><a href="calendar.html?event=${encodeURIComponent(e.ref || String(e.id).split("_")[0])}" data-ev="${esc(e.id)}">${inner}</a></li>`;
     };
-    return `<section class="hcard" aria-labelledby="hW"><header><h2 id="hW">${extra.length ? "Coming up" : "This week"}</h2>${insider ? `<button type="button" class="hqa" data-qa="${today}">+ Quick add</button>` : ""}<a href="index.html">Full calendar</a></header>
+    return `<section class="hcard" aria-labelledby="hW"><header><h2 id="hW">${extra.length ? "Coming up" : "This week"}</h2>${insider ? `<button type="button" class="hqa" data-qa="${today}">+ Quick add</button>` : ""}<a href="calendar.html">Full calendar</a></header>
       ${days.length ? `<div class="days">${days.map(d => `<div class="day${d === today ? " today" : ""}"><div class="dh"><h3>${esc(label(d))}</h3>${insider ? `<button type="button" class="hplus" data-qa="${d}" aria-label="Add something on ${esc(label(d))}">+</button>` : ""}</div><ul class="evs">${byDay[d].map(row).join("")}</ul></div>`).join("")}</div>`
         : `<p class="empty-s">Nothing on the calendar this week yet.</p>`}
       ${MORE.through ? `<p class="empty-s" style="font-size:13.5px">Showing everything through ${esc(fmt(MORE.through, { weekday: "short", month: "short", day: "numeric" }))}.</p>` : ""}
-      ${MORE.done ? `<p class="empty-s" style="font-size:13.5px">That's everything for the next two months. <a href="index.html">See the full calendar</a></p>`
+      ${MORE.done ? `<p class="empty-s" style="font-size:13.5px">That's everything for the next two months. <a href="calendar.html">See the full calendar</a></p>`
         : `<div class="hmore">${MORE.busy ? `<span class="btn btn-outline btn-sm" aria-live="polite"><span class="spinner"></span> Loading…</span>`
           : `<button type="button" class="btn btn-outline btn-sm" id="hMore">Show 8 more</button>
              ${MORE.picking ? `<span class="thru"><label for="hThru">Show through</label><input type="date" id="hThru" min="${today}" max="${localYmd(new Date(Date.now() + 183 * 86400000))}" value="${MORE.through || localYmd(new Date(Date.now() + 30 * 86400000))}"><button type="button" class="btn btn-forest btn-sm" id="hThruGo">Show</button></span>`
@@ -176,7 +176,7 @@
     const img = e.photo || e.image || (H && H.matchImage ? H.matchImage(e.title + " " + (e.description || ""), null, null, e.title) : "");
     const when = (H ? H.fmt(st, { weekday: "long", month: "long", day: "numeric" }) : st.toDateString()) + " · " + (H ? H.fmtTimeRange(st, en, e.allDay) : "");
     const link = /^https?:\/\//i.test(e.link || "") ? e.link : "";
-    const calLink = "index.html?event=" + encodeURIComponent(e.ref || String(e.id).split("_")[0]);
+    const calLink = "calendar.html?event=" + encodeURIComponent(e.ref || String(e.id).split("_")[0]);
     const g = H ? { title: e.title, start: st, end: en, allDay: e.allDay, location: e.location, address: e.address, description: e.description } : null;
     dlg.innerHTML = `${img ? `<div class="ev-img"><img src="${esc(img)}" alt=""></div>` : ""}<button type="button" class="ev-x" aria-label="Close">×</button>
       <div class="ev-b"><h2>${esc(e.title)}</h2>
@@ -277,12 +277,12 @@
   /* ---------- Their own things: events, applications ---------- */
   function extras(R) {
     const m = D.mine || {}, bits = [];
-    if (m.upcoming || m.waiting) bits.push(`<a href="mine.html?mine=1"><b>${m.upcoming}</b><span>of your events coming up</span></a>`, m.waiting ? `<a href="mine.html?mine=1"><b>${m.waiting}</b><span>waiting for review</span></a>` : "");
+    if (m.upcoming || m.waiting) bits.push(`<a href="calendar.html?show=mine"><b>${m.upcoming}</b><span>of your events coming up</span></a>`, m.waiting ? `<a href="calendar.html?show=mine"><b>${m.waiting}</b><span>waiting for review</span></a>` : "");
     if (R.sabbath && !/^Not /.test(R.sabbath)) bits.push(`<a href="sabbath.html"><b>🌿</b><span>Sabbath 365: ${esc(R.sabbath)}</span></a>`);
     if (R.residency && !R.resident && !/^Not /.test(R.residency)) bits.push(`<a href="residency.html"><b>🏡</b><span>Living at Heirloom: ${esc(R.residency)}</span></a>`);
     if (!R.resident && !R.volunteer && !R.admin) bits.push(`<a href="profile.html"><b>🙋</b><span>Want to volunteer? Say so on your profile</span></a>`);
     const shown = bits.filter(Boolean);
-    return shown.length ? `<section class="hcard" aria-labelledby="hM"><header><h2 id="hM">Yours</h2><a href="mine.html?mine=1">My events</a></header><div class="mini">${shown.join("")}</div></section>` : "";
+    return shown.length ? `<section class="hcard" aria-labelledby="hM"><header><h2 id="hM">Yours</h2><a href="calendar.html?show=mine">My events</a></header><div class="mini">${shown.join("")}</div></section>` : "";
   }
 
   function wire() {

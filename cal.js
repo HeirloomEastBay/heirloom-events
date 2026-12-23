@@ -43,7 +43,7 @@
   function setLayer(k, v) { pref.on[k] = v; write(PREF(), pref); }
 
   let view = ["list", "week", "month"].includes(QS.get("view")) ? QS.get("view") : pref.view || (phone() ? "list" : "month");
-  let filter = "all", cur = /^\d{4}-\d{2}-\d{2}$/.test(QS.get("d") || "") ? QS.get("d") : TODAY, sel = cur, through = add(TODAY, 13), weekTop = null;
+  let filter = signed() && QS.get("show") === "mine" ? "mine" : "all", cur = /^\d{4}-\d{2}-\d{2}$/.test(QS.get("d") || "") ? QS.get("d") : TODAY, sel = cur, through = add(TODAY, 13), weekTop = null;
 
   /* ---------- Talking to the backend ---------- */
   async function call(body) {
@@ -147,7 +147,7 @@
     const on = new Set(layersOn()); vis = items.filter(i => on.has(i.layer));
     const nRev = (D.mine.review || []).length, seg = (k, list, curr, label) => `<div class="cseg" role="group" aria-label="${label}">${list.map(([v, l, n]) => `<button type="button" data-${k}="${v}" aria-pressed="${v === curr}">${l}${n ? `<span class="n">${n}</span>` : ""}</button>`).join("")}</div>`;
     const failed = Object.keys(NAMES).filter(p => state[p] === "failed"), sc = $(".wk-sc"); if (sc) weekTop = sc.scrollTop;
-    $("#calBar").innerHTML = `<h1>Calendar</h1>${signed() ? seg("f", [["all", "All"], ["mine", "My events"]].concat(admin() ? [["review", "Needs review", nRev]] : []), filter, "Show") : ""}
+    $("#calBar").innerHTML = `<h1>Events</h1>${signed() ? seg("f", [["all", "All"], ["mine", "My events"]].concat(admin() ? [["review", "Needs review", nRev]] : []), filter, "Show") : ""}
       ${filter === "all" ? `<span class="push"></span>${seg("v", [["list", "List"], ["week", "Week"], ["month", "Month"]], view, "View")}${allowed().length > 1 ? `<button type="button" class="btn btn-outline btn-sm" id="cLayers" aria-haspopup="dialog">Layers (${layersOn().length})</button>` : ""}` : `<span class="push"></span>`}
       <button type="button" class="btn btn-primary btn-sm" id="cAdd">+ Add</button>`;
     $("#calNote").innerHTML = (!signed() ? `<p class="cal-signin">You're seeing public events. <a href="mine.html?next=calendar">Log in</a> to see yours, RSVP faster and more.</p>` : "")

@@ -346,6 +346,14 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 98 (Dec 24) · Volunteer sign-ups heading, "All events" links
+- On the event form, volunteer events now say **Volunteer sign-ups** with a line explaining it's automatic, instead of a bare "RSVPs" heading.
+- **All events** (and "See all events") on each event's own page go to heirloomeastbay.com/upcoming-events. The address is `ALL` at the top of event.js.
+
+### Round 97 (Dec 24) · "Events" in the menu
+- Signed in, the menu's "My events" is now **Events** and opens calendar.html, with the menu still on top. My events is a button there (`calendar.html?show=mine` opens straight to it). The phone tab bar's "Calendar" is "Events" too, and Home's calendar links go there.
+- People who aren't signed in still get "See the calendar" (index.html). mine.html is still the sign-in page and has past events, flyers and changing one date.
+
 ### Round 96 (Dec 24) · The new Calendar page and quick add
 - **calendar.html** (cal.js, cal.css): one calendar with layers to turn on and off, remembered on each device: public, residents' events, church, guest stays, birthdays, my chores and shifts, plus everyone's chores and venue holds (both off to start). List, Week and Month. Phones start on List, computers on Month, then whichever was used last. People only get the layers their role allows. It isn't in the menu yet; `index.html` (the public page and the Squarespace embed) hasn't changed.
 - **Quick add** (quickadd.js, quickadd.css), residents and admins: click a day, or a time in the week. Drag across days for several days. It only adds to the **residents'** calendar; "Make it public" and "More options" open the full form with everything carried over. The same box books a guest stay or holds a space. Also on Home: "+ Quick add" and a + beside each day.

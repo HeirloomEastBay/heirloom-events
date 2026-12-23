@@ -17,7 +17,7 @@
     : qs.get("edit") ? { kind: "form", id: qs.get("edit") } : null;
   const CALMODE = !!(ADMIN && ADMIN.kind === "calendar");
   const FROMCAL = qs.get("from") === "calendar"; // opened from the Calendar page: go back there
-  const CALPAGE = FROMCAL ? "calendar.html" : "index.html";
+  const CALPAGE = FROMCAL || (SESSION && SESSION.token) ? "calendar.html" : "index.html";
   const backToAdmin = FROMCAL ? "calendar.html" : "admin.html" + (ADMIN && ADMIN.cal === "residents" ? "?tab=residents" : ""), backName = FROMCAL ? "Back to the calendar" : "Back to Admin";
   let original = null, placesChanged = null;
   let payloadNotified = false;
@@ -82,6 +82,9 @@
     // Volunteers sign up through the built-in sign-up list
     $("#r-none").closest(".rsvp-modes").hidden = on;
     if (on) { $("#r-form").checked = true; document.querySelectorAll("[data-rsvp]").forEach(p => p.hidden = p.dataset.rsvp !== "form"); }
+    $("#rsvpLbl").textContent = on ? "Volunteer sign-ups" : "RSVPs";
+    $("#volRsvpHint").hidden = !on; $("#spotsSee").hidden = on;
+    $("#volRsvpHint").textContent = (only ? "Approved volunteers can sign up in the volunteer portal." : "People can sign up right on the event page.") + " You'll see who's coming in My events.";
     $('label[for="spots"]').textContent = on ? "How many volunteers do you need?" : "How many spots?";
     // Approved-volunteers-only: never on the public calendar
     const pub = $("#cal-public");
@@ -597,7 +600,7 @@
 
   function doneCard(title, msg, extra) {
     const btns = ADMIN
-      ? `<a class="btn btn-primary" href="${backToAdmin}">${backName}</a>${FROMCAL ? "" : `<a class="btn btn-outline" href="index.html">See the calendar</a>`}`
+      ? `<a class="btn btn-primary" href="${backToAdmin}">${backName}</a>${FROMCAL ? "" : `<a class="btn btn-outline" href="${CALPAGE}">See the calendar</a>`}`
       : `<a class="btn btn-primary" href="submit.html">Submit another event</a><a class="btn btn-outline" href="mine.html">My events</a><a class="btn btn-outline" href="${CALPAGE}">See the calendar</a>`;
     $("#formWrap").innerHTML = `<div class="done">
       <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>

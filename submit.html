@@ -375,7 +375,8 @@
             <p class="hint">Pick one if it applies. Tap again to unselect.</p>
           </div>
           <div class="field">
-            <span class="lbl">RSVPs</span>
+            <span class="lbl" id="rsvpLbl">RSVPs</span>
+            <p class="hint" id="volRsvpHint" hidden></p>
             <div class="photo-modes rsvp-modes" role="radiogroup" aria-label="RSVPs">
               <div class="mode"><input type="radio" name="rsvpMode" id="r-none" value="none" checked><label for="r-none">Just show up</label></div>
               <div class="mode"><input type="radio" name="rsvpMode" id="r-form" value="form"><label for="r-form">Collect RSVPs here</label></div>
@@ -386,7 +387,7 @@
             <div class="field" data-f="spots">
               <label for="spots">How many spots?</label>
               <input type="number" id="spots" name="spots" min="1" max="2000" inputmode="numeric" placeholder="No limit" style="max-width:180px">
-              <p class="hint">Leave blank for no limit. If it fills up, people can join a waitlist and move in when someone cancels. See who's coming any time in My events.</p>
+              <p class="hint">Leave blank for no limit. If it fills up, people can join a waitlist and move in when someone cancels.<span id="spotsSee"> See who's coming any time in My events.</span></p>
             </div>
             <label class="check" style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="rsvpReminders" name="rsvpReminders"> <span>Email everyone who RSVPs a reminder the day before</span></label>
           </div>
@@ -568,9 +569,9 @@
 
 <script src="config.js?v=20261203b"></script>
 <script src="common.js?v=20261203b"></script>
-<script src="nav.js?v=20261203b"></script>
+<script src="nav.js?v=20261224b"></script>
 <script src="install.js?v=20261203b"></script>
 <script src="flyer.js?v=20261203b"></script>
-<script src="submit.js?v=20261224a"></script>
+<script src="submit.js?v=20261224c"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@
 (function () {
   const C = window.HEIRLOOM, H = window.HL, box = document.getElementById("ev"), P = new URLSearchParams(location.search);
   const $ = s => box.querySelector(s);
+  const ALL = "https://www.heirloomeastbay.com/upcoming-events"; // where "All events" goes
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safe = u => /^https?:\/\//i.test(u || "") ? u : "";
   const key = (window.EVENT && window.EVENT.key) || P.get("id") || "";
@@ -15,7 +16,7 @@
 
   const D = x => new Date(x), endOf = d => D(d.end || d.start);
   const dates = () => (E.dates || []).filter(d => +endOf(d) >= Date.now());
-  const shell = main => `<header class="ev-top"><div class="wrap"><a class="brand" href="index.html" aria-label="Heirloom events"><img class="badge" src="images/logo-badge.png" alt=""><span>Heirloom</span></a><a class="all" href="index.html">All events →</a></div></header>
+  const shell = main => `<header class="ev-top"><div class="wrap"><a class="brand" href="index.html" aria-label="Heirloom events"><img class="badge" src="images/logo-badge.png" alt=""><span>Heirloom</span></a><a class="all" href="${ALL}">All events →</a></div></header>
     <main class="wrap ev-main">${main}</main>
     <footer class="ev-foot"><div class="wrap"><p><b>Heirloom</b> · ${esc(C.ADDRESS)} · <a href="mailto:${esc(C.EMAIL)}">${esc(C.EMAIL)}</a> · <a href="${esc(C.MAIN_SITE)}">heirloomeastbay.com</a></p></div></footer>`;
   const long = (d, o) => H.fmt(d, o || { weekday: "long", month: "long", day: "numeric" });
@@ -28,7 +29,7 @@
   const pageUrl = () => H.eventUrl({ page: E.page, ref: key });
   const needsLogin = () => !!(E.volunteer && (E.volunteer.bg || E.volunteer.training));
 
-  function message(h, p, btns) { document.title = h + " · Heirloom"; box.innerHTML = shell(`<div class="empty" style="margin:60px auto;max-width:560px;text-align:center"><h1 style="font-size:34px;margin-bottom:10px">${h}</h1><p>${p}</p><p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${btns || ""}<a class="btn btn-forest" href="index.html">See all events</a></p></div>`); }
+  function message(h, p, btns) { document.title = h + " · Heirloom"; box.innerHTML = shell(`<div class="empty" style="margin:60px auto;max-width:560px;text-align:center"><h1 style="font-size:34px;margin-bottom:10px">${h}</h1><p>${p}</p><p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${btns || ""}<a class="btn btn-forest" href="${ALL}">See all events</a></p></div>`); }
 
   function draw() {
     const up = dates(), d = up.find(x => x.occurrence === pick) || up[0] || (E.dates || []).slice(-1)[0];

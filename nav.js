@@ -1,10 +1,10 @@
 /* Heirloom Activities — the menu, the same on every page.
-   Top right: Home, My events, Volunteer portal, Church family, Admin panel (or Resident panel), Profile, for the
+   Top right: Home, Events (the calendar, with My events on it), Volunteer portal, Church family, Admin panel (or Resident panel), Profile, for the
    people who have them. On phones, signed-in people get a tab bar along the bottom instead, set by role:
-     Admins:     Admin · Home · Calendar · Guest rooms · More
-     Residents:  Home · Calendar · Guest rooms · Church · More
-     Volunteers: Home · Calendar · Shifts · (Church) · More
-     Everyone else: Home · Calendar · My events · (Church) · More
+     Admins:     Admin · Home · Events · Guest rooms · More
+     Residents:  Home · Events · Guest rooms · Church · More
+     Volunteers: Home · Events · Shifts · (Church) · More
+     Everyone else: Home · Events · My events · (Church) · More
    "More" opens everything else. Pages tell it who's signed in with HLNav.setRoles(). */
 (function () {
   const nav = document.querySelector(".site-header .nav");
@@ -12,6 +12,13 @@
   let session = read("heirloom-session"), roles = read("heirloom-roles");
   const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   const qs = new URLSearchParams(location.search);
+  // Which menu item is lit up. "My events" is a button on the Events page, with its own tab on some people's phones
+  const isHere = (href, tabs) => {
+    const [page, q] = href.split("?"), mine = here === "mine.html" || here === "calendar.html" && qs.get("show") === "mine";
+    if (page !== "calendar.html") return here === page;
+    if (here !== "calendar.html" && here !== "mine.html") return false;
+    return tabs && tabs.some(t => /show=mine/.test(t[0])) ? !!q === mine : true;
+  };
   const embedded = qs.has("embed") || (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 
   const ICONS = {
@@ -26,14 +33,14 @@
   };
 
   function links(r) {
-    return [["home.html", "Home"], ["mine.html?mine=1", "My events", "Events"], (r.volunteer || r.admin || r.resident) && ["portal.html", "Volunteer portal", "Volunteer"],
+    return [["home.html", "Home"], ["calendar.html", "Events"], (r.volunteer || r.admin || r.resident) && ["portal.html", "Volunteer portal", "Volunteer"],
       (r.church || r.resident || r.admin) && ["church.html", "Church family", "Church"], r.sabbath && !/^Not /.test(r.sabbath) && ["sabbath.html", "Sabbath 365", "Sabbath"],
       r.residency && !r.resident && !/^Not /.test(r.residency) && ["residency.html", "Living at Heirloom", "Residency"],
       r.admin ? ["admin.html", "Admin panel", "Admin"] : r.resident && ["admin.html", "Resident panel", "Panel"], ["profile.html", "Profile"]].filter(Boolean);
   }
   function tabsFor(r) {
-    const T = { admin: ["admin.html", "Admin", "admin"], home: ["home.html", "Home", "home"], cal: ["index.html", "Calendar", "cal"], stays: ["stays.html", "Guest rooms", "bed"],
-      church: ["church.html", "Church", "church"], shifts: ["portal.html", "Shifts", "hands"], mine: ["mine.html?mine=1", "My events", "list"] };
+    const T = { admin: ["admin.html", "Admin", "admin"], home: ["home.html", "Home", "home"], cal: ["calendar.html", "Events", "cal"], stays: ["stays.html", "Guest rooms", "bed"],
+      church: ["church.html", "Church", "church"], shifts: ["portal.html", "Shifts", "hands"], mine: ["calendar.html?show=mine", "My events", "list"] };
     if (r.admin) return [T.admin, T.home, T.cal, T.stays];
     if (r.resident) return [T.home, T.cal, T.stays, T.church];
     if (r.volunteer) return [T.home, T.cal, T.shifts].concat(r.church ? [T.church] : []);
@@ -58,11 +65,11 @@
     if (nav) {
       const L = signed ? links(r) : [["mine.html", "Log in"]];
       nav.innerHTML = L.map(([href, label, short]) => {
-        const on = here === href.split("?")[0];
+        const on = isHere(href);
         const text = short ? `<span class="l-long">${label}</span><span class="l-short">${short}</span>` : label;
         return `<a class="nav-link${on ? " on" : ""}" href="${href}"${on ? ' aria-current="page"' : ""}${short ? ` aria-label="${label}"` : ""}>${text}</a>`;
       }).join("") + (signed ? `<a class="nav-link" id="navOut" href="index.html">Sign out</a>` : "")
-        + `<a class="btn btn-outline btn-sm nav-cal" href="index.html">See the calendar</a>`;
+        + (signed ? "" : `<a class="btn btn-outline btn-sm nav-cal" href="index.html">See the calendar</a>`); // signed in, that's Events
       const out = document.getElementById("navOut"); if (out) out.onclick = signOut;
     }
     tabBar(signed, r);
@@ -78,7 +85,7 @@
     const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
     const rest = links(r).filter(([href]) => inTabs.indexOf(href.split("?")[0]) === -1);
     const moreOn = rest.some(([href]) => here === href.split("?")[0]);
-    bar.innerHTML = tabs.map(([href, label, ic]) => { const on = here === href.split("?")[0]; return `<a href="${href}"${on ? ' class="on" aria-current="page"' : ""}>${icon(ic)}<span>${label}</span></a>`; }).join("")
+    bar.innerHTML = tabs.map(([href, label, ic]) => { const on = isHere(href, tabs); return `<a href="${href}"${on ? ' class="on" aria-current="page"' : ""}>${icon(ic)}<span>${label}</span></a>`; }).join("")
       + `<button type="button" id="tabMore"${moreOn ? ' class="on"' : ""} aria-haspopup="dialog">${icon("more")}<span>More</span></button>`;
     bar.querySelector("#tabMore").onclick = () => moreSheet(rest);
   }
