@@ -346,6 +346,17 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 96 (Dec 24) · The new Calendar page and quick add
+- **calendar.html** (cal.js, cal.css): one calendar with layers to turn on and off, remembered on each device: public, residents' events, church, guest stays, birthdays, my chores and shifts, plus everyone's chores and venue holds (both off to start). List, Week and Month. Phones start on List, computers on Month, then whichever was used last. People only get the layers their role allows. It isn't in the menu yet; `index.html` (the public page and the Squarespace embed) hasn't changed.
+- **Quick add** (quickadd.js, quickadd.css), residents and admins: click a day, or a time in the week. Drag across days for several days. It only adds to the **residents'** calendar; "Make it public" and "More options" open the full form with everything carried over. The same box books a guest stay or holds a space. Also on Home: "+ Quick add" and a + beside each day.
+- **Moving:** drag an event to another day (computers). Public events, stays and anything with RSVPs ask first; RSVPs follow the event, with a tick box for emailing people. Others get Undo. Repeating events, partner imports and birthdays can't be dragged. Hosts move their own; admins can move anything else.
+- **My events** (hosting and going, change an RSVP, "Can't make it") and **Needs review** for admins: approve or decline with an optional note, emailed if ticked.
+- **Guest lists:** admins and hosts see everything. Residents see names on residents-only events, and only the number on public ones.
+- **All-day events over several days:** saved in a new "End date" column on Submissions, added by itself the first time it's needed. The form shows "Last day" for those.
+- Events only on the residents' calendar no longer need a description. Residents and admins have no limit on how many events they add in a day. Quick adds don't send a confirmation email; they're in the Activity log.
+- The residents' calendar on Home and the Calendar updates right after a change made on the site (it could take 5 to 10 minutes).
+- Preview with made-up events: with `API_URL: ""`, open `calendar.html?demo=admin` (or resident, volunteer, none).
+
 ### Round 93 (Dec 23) · One page per repeating event, and a check for internal events
 - Repeating events in Google Calendar with the same name (Supper Church is four: 1st to 4th Sundays) share one event page with every date.
 - Events typed straight into the public Google Calendar that sound internal (due, deadline, grant, reminder…) stay off the website until an admin answers under Admin → Public calendar → **Waiting for review**: **Move to residents' calendar** or **Show on website**. Change the words on the Settings tab: "Hold events added in the public Google Calendar whose name mentions" (run `setup` once to add that row, or type it in).

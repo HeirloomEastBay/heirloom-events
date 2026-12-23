@@ -1,0 +1,36 @@
+/* The quick add box (quickadd.js), on the Calendar and Home */
+dialog.qa { border: 0; padding: 0; width: min(390px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow: auto; border-radius: 18px; background: var(--paper); color: var(--ink); box-shadow: 0 18px 60px rgba(20, 30, 22, .38), 0 0 0 1px var(--line); }
+dialog.qa::backdrop { background: rgba(20, 30, 22, .18); }
+dialog.qa.at { margin: 0; }
+.qa-in { display: grid; gap: 11px; padding: 14px 18px 16px; }
+.qa-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qa-tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.qa-tabs button { appearance: none; border: 0; background: none; cursor: pointer; border-radius: 999px; padding: 7px 11px; font-family: var(--f-label); font-weight: 700; font-size: 13px; color: var(--ink-soft); }
+.qa-tabs button[aria-pressed="true"] { background: var(--sage-soft); color: var(--forest-deep); }
+.qa-x { appearance: none; border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; font-size: 24px; line-height: 1; color: var(--ink-soft); cursor: pointer; flex: none; }
+.qa-x:hover { background: var(--sage-soft); }
+.qa-f { display: grid; gap: 4px; font-weight: 600; font-size: 13.5px; min-width: 0; }
+.qa input[type="text"], .qa input[type="date"], .qa input[type="time"], .qa select, .qa textarea { width: 100%; min-width: 0; min-height: 42px; padding: 8px 11px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; }
+.qa input:focus, .qa select:focus, .qa textarea:focus { outline: none; border-color: var(--forest); box-shadow: 0 0 0 3px rgba(46, 74, 54, .15); }
+.qa-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.qa-ck { display: flex; align-items: center; gap: 9px; font-size: 15px; cursor: pointer; }
+.qa input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--forest-fill); flex: none; }
+.qa-pick { border: 0; margin: 0; padding: 0; min-width: 0; } .qa-pick legend { padding: 0; font-weight: 600; font-size: 13.5px; margin-bottom: 5px; }
+.qa-pick > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.qa-pick label { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 11px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; cursor: pointer; }
+.qa-pick label:has(:checked) { border-color: var(--forest); background: var(--sage-soft); }
+.qa-wait { color: var(--muted); font-size: 14px; }
+.qa-notes summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--forest); } .qa-notes textarea { margin-top: 6px; resize: vertical; }
+.qa p { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+.qa a { color: var(--forest); font-weight: 600; }
+.qa-to i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #6b4fa0; margin-right: 3px; } .qa-to i.st { background: #23699a; } .qa-to i.ve { background: #1b7a74; }
+.qa-link { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--forest); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.qa .qa-heads, .qa .qa-room { background: var(--tint-wheat); color: var(--wheat-ink); border-radius: 9px; padding: 8px 11px; }
+.qa .qa-err { background: var(--tint-red); color: var(--barn-dark); border-radius: 9px; padding: 8px 11px; font-weight: 600; }
+.qa .qa-err .qa-link { color: inherit; }
+.qa-btns { display: flex; gap: 8px; align-items: center; } .qa-btns .btn-primary { min-width: 104px; }
+@media (max-width: 760px) {
+  dialog.qa { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; max-height: 92dvh; }
+  .qa-in { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .qa-btns .btn { min-height: 46px; flex: 1; }
+}

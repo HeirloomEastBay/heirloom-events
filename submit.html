@@ -319,6 +319,11 @@
           <div class="field">
             <label class="toggle"><input type="checkbox" id="allDay" name="allDay"> All-day event</label>
           </div>
+          <div class="field" data-f="endDate" id="endDateField" hidden>
+            <label for="endDate">Last day</label>
+            <input type="date" id="endDate" name="endDate">
+            <div class="err">Should be on or after the first day.</div>
+          </div>
           <div class="row">
             <div class="field">
               <label for="repeat">Repeats?</label>
@@ -566,6 +571,6 @@
 <script src="nav.js?v=20261203b"></script>
 <script src="install.js?v=20261203b"></script>
 <script src="flyer.js?v=20261203b"></script>
-<script src="submit.js?v=20261223b"></script>
+<script src="submit.js?v=20261224a"></script>
 </body>
 </html>

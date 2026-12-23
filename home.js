@@ -151,8 +151,8 @@
       EVS[e.id] = e;
       return `<li><a href="index.html?event=${encodeURIComponent(e.ref || String(e.id).split("_")[0])}" data-ev="${esc(e.id)}">${inner}</a></li>`;
     };
-    return `<section class="hcard" aria-labelledby="hW"><header><h2 id="hW">${extra.length ? "Coming up" : "This week"}</h2><a href="index.html">Full calendar</a></header>
-      ${days.length ? `<div class="days">${days.map(d => `<div class="day${d === today ? " today" : ""}"><h3>${esc(label(d))}</h3><ul class="evs">${byDay[d].map(row).join("")}</ul></div>`).join("")}</div>`
+    return `<section class="hcard" aria-labelledby="hW"><header><h2 id="hW">${extra.length ? "Coming up" : "This week"}</h2>${insider ? `<button type="button" class="hqa" data-qa="${today}">+ Quick add</button>` : ""}<a href="index.html">Full calendar</a></header>
+      ${days.length ? `<div class="days">${days.map(d => `<div class="day${d === today ? " today" : ""}"><div class="dh"><h3>${esc(label(d))}</h3>${insider ? `<button type="button" class="hplus" data-qa="${d}" aria-label="Add something on ${esc(label(d))}">+</button>` : ""}</div><ul class="evs">${byDay[d].map(row).join("")}</ul></div>`).join("")}</div>`
         : `<p class="empty-s">Nothing on the calendar this week yet.</p>`}
       ${MORE.through ? `<p class="empty-s" style="font-size:13.5px">Showing everything through ${esc(fmt(MORE.through, { weekday: "short", month: "short", day: "numeric" }))}.</p>` : ""}
       ${MORE.done ? `<p class="empty-s" style="font-size:13.5px">That's everything for the next two months. <a href="index.html">See the full calendar</a></p>`
@@ -312,6 +312,13 @@
         keep(D); draw(); flash(on ? it.chore + ": done. Thank you!" : it.chore + " is unchecked.");
       } catch (err) { b.disabled = false; b.textContent = it.done ? "✓" : ""; flash(err.message, true); }
     });
+    // Quick add: the calendar's own box, right here (residents and admins). The list is loaded again once it's saved
+    app.querySelectorAll("[data-qa]").forEach(b => b.onclick = () => { const r = b.getBoundingClientRect(); HLQuick.open({ date: b.dataset.qa, anchor: { x: r.right, y: r.top + 40 }, onSaved: async msg => {
+      flash(msg); await load("week");
+      if (!MORE.list.length) return;
+      const wk = D.week || [], last = wk.length ? wk.reduce((m, e) => e.start > m ? e.start : m, "") : new Date().toISOString(), end = MORE.through || MORE.list.reduce((m, e) => { const d = e.allDay ? e.start.slice(0, 10) : localYmd(new Date(e.start)); return d > m ? d : m; }, "");
+      try { MORE.list = (await call({ action: "homeMore", after: last, until: end })).events || []; draw(); } catch (e) { /* the list they had is fine */ }
+    } }); });
     // Tap an event: its details in a popup, right here
     app.querySelectorAll("[data-ev]").forEach(a => a.onclick = ev => { const e = EVS[a.dataset.ev]; if (!e) return; ev.preventDefault(); openEv(e); });
     // "Show 8 more": the next events after the last one shown (kept for this visit only)

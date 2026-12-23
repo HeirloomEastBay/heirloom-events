@@ -16,8 +16,10 @@
     : qs.get("eid") ? { kind: "calendar", cal: qs.get("cal") === "residents" ? "residents" : "public", eventId: qs.get("eid"), start: qs.get("start") || "" }
     : qs.get("edit") ? { kind: "form", id: qs.get("edit") } : null;
   const CALMODE = !!(ADMIN && ADMIN.kind === "calendar");
-  const backToAdmin = "admin.html" + (ADMIN && ADMIN.cal === "residents" ? "?tab=residents" : "");
-  let original = null;
+  const FROMCAL = qs.get("from") === "calendar"; // opened from the Calendar page: go back there
+  const CALPAGE = FROMCAL ? "calendar.html" : "index.html";
+  const backToAdmin = FROMCAL ? "calendar.html" : "admin.html" + (ADMIN && ADMIN.cal === "residents" ? "?tab=residents" : ""), backName = FROMCAL ? "Back to the calendar" : "Back to Admin";
+  let original = null, placesChanged = null;
   let payloadNotified = false;
   // Signed in and adding a new event: we already know who they are, so no name/email/"who's hosting" questions
   const readLS = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
@@ -157,10 +159,10 @@
       if (d.ok && d.partners) { partners = d.partners; renderHosts(); }
       if (d.ok && d.channels && d.channels.length) { channels = d.channels; renderChannels(); }
       if (d.ok && d.volAreas && d.volAreas.length) { volAreas = d.volAreas; trainings = d.trainings || []; renderVolChoices(); }
-      if (d.ok && d.locations && d.locations.length) { places = d.locations; renderPlaces(); }
+      if (d.ok && d.locations && d.locations.length) { places = d.locations; renderPlaces(); if (placesChanged) placesChanged(); }
       // Residents, approved volunteers and admins can pick every venue, not just the public ones
       if (SESSION && SESSION.token) fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "venuePlaces", token: SESSION.token }) })
-        .then(r => r.json()).then(v => { if (v.ok && v.places && v.places.length > places.length) { places = v.places; renderPlaces(); } }).catch(() => {});
+        .then(r => r.json()).then(v => { if (v.ok && v.places && v.places.length > places.length) { places = v.places; renderPlaces(); if (placesChanged) placesChanged(); } }).catch(() => {});
       if (d.ok && d.presets && d.presets.length) { presets = d.presets; fallbacks = d.fallbacks || fallbacks; renderGallery(); renderMulti(); update(); }
     }).catch(() => {});
 
@@ -434,6 +436,7 @@
       startTime: $("#startTime").value || "",
       endTime: $("#endTime").value || "",
       allDay: $("#allDay").checked,
+      endDate: !$("#endDateField").hidden && $("#endDate").value > $("#date").value ? $("#endDate").value : "",
       repeat: fd.get("repeat"),
       until: fd.get("until") || "",
       location: placeText(),
@@ -520,13 +523,15 @@
   function validate(v) {
     const bad = [];
     if (!v.title) bad.push("title");
-    if (!v.description && !CALMODE) bad.push("description");
+    const justUs = v.calendars.length === 1 && v.calendars[0] === "private" && !v.volunteer; // no description needed on the residents' calendar
+    if (!v.description && !CALMODE && !justUs) bad.push("description");
     const timesLocked = CALMODE && original && original.recurring;
     if (!timesLocked) {
       if (!v.date || (v.date < todayStr && !(original && v.date === original.date))) bad.push("date");
       if (!v.allDay && !v.startTime) bad.push("startTime");
       if (!v.allDay && v.startTime && v.endTime && v.endTime <= v.startTime) bad.push("endTime");
     }
+    if (!$("#endDateField").hidden && $("#endDate").value && $("#endDate").value < v.date) bad.push("endDate");
     if (v.repeat !== "none" && (!v.until || v.until <= v.date)) bad.push("until");
     if (v.costType && v.costType !== "free" && !v.cost) bad.push("cost");
     if (!CALMODE && $("#d-yes").checked && v.calendars.includes("public") && !v.types.length) bad.push("discord");
@@ -592,8 +597,8 @@
 
   function doneCard(title, msg, extra) {
     const btns = ADMIN
-      ? `<a class="btn btn-primary" href="${backToAdmin}">Back to Admin</a><a class="btn btn-outline" href="index.html">See the calendar</a>`
-      : `<a class="btn btn-primary" href="submit.html">Submit another event</a><a class="btn btn-outline" href="mine.html">My events</a><a class="btn btn-outline" href="index.html">See the calendar</a>`;
+      ? `<a class="btn btn-primary" href="${backToAdmin}">${backName}</a>${FROMCAL ? "" : `<a class="btn btn-outline" href="index.html">See the calendar</a>`}`
+      : `<a class="btn btn-primary" href="submit.html">Submit another event</a><a class="btn btn-outline" href="mine.html">My events</a><a class="btn btn-outline" href="${CALPAGE}">See the calendar</a>`;
     $("#formWrap").innerHTML = `<div class="done">
       <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h2>${esc(title)}</h2><p>${esc(msg)}</p>${extra || ""}
@@ -666,6 +671,11 @@
   function setPanel(name) { document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("on", p.dataset.panel === name)); }
   form.querySelectorAll('input[name="imageMode"]').forEach(r => r.addEventListener("change", () => { if (r.value === "keep") setPanel("keep"); }));
 
+  // An all-day event over several days (started with quick add on the calendar) shows its last day here
+  let severalDays = false;
+  function syncEndDate() { $("#endDateField").hidden = CALMODE || !severalDays || !$("#allDay").checked || $("#repeat").value !== "none"; }
+  function setEndDate(day) { severalDays = !!day; $("#endDate").value = day || ""; syncEndDate(); }
+  ["#allDay", "#repeat"].forEach(id => $(id).addEventListener("change", syncEndDate));
   function prefill(e) {
     const set = (id, val) => { const el = $("#" + id); if (el) el.value = val == null ? "" : val; };
     set("title", e.title); set("description", e.description); set("date", e.date);
@@ -673,7 +683,7 @@
     $("#allDay").checked = !!e.allDay; $("#allDay").dispatchEvent(new Event("change"));
     if (e.date < todayStr) $("#date").min = e.date;
     refreshRepeatLabels();
-    set("repeat", e.repeat || "none"); $("#untilField").hidden = $("#repeat").value === "none"; set("until", e.until);
+    set("repeat", e.repeat || "none"); setEndDate(e.endDate); $("#untilField").hidden = $("#repeat").value === "none"; set("until", e.until);
     // Place
     // Older posts may use an earlier name ("Autoshop" is now "Event Barn (Autoshop)")
     const n = x => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -787,7 +797,7 @@
     form.querySelectorAll("fieldset").forEach(f => { const st = f.querySelector(".step"); if (st && !f.hidden) st.textContent = ++n; });
   }
   async function startAdmin() {
-    const back = `<a class="admin-back" href="${backToAdmin}">← Back to Admin</a>`;
+    const back = `<a class="admin-back" href="${backToAdmin}">← ${backName}</a>`;
     $("#pageTitle").textContent = CALMODE ? "Edit calendar event" : "Edit event";
     $("#pageIntro").innerHTML = back + esc(CALMODE
       ? (ADMIN.cal === "residents"
@@ -802,7 +812,7 @@
     formEl.before(loading);
     const fail = msg => {
       loading.innerHTML = `<h2 style="font-family:var(--f-title);color:var(--forest);margin:0 0 8px">We couldn't open this event</h2>
-        <p style="margin:0 0 18px">${esc(msg)}</p><a class="btn btn-primary" href="${backToAdmin}">Back to Admin</a>`;
+        <p style="margin:0 0 18px">${esc(msg)}</p><a class="btn btn-primary" href="${backToAdmin}">${backName}</a>`;
     };
     if (!C.API_URL) return fail("Admin editing works once the calendar is connected (it's in preview mode).");
     if (!SESSION || !SESSION.token) {
@@ -958,6 +968,23 @@
   // Number the sections in the order people see them
   function renumber() { let n = 0; form.querySelectorAll("fieldset").forEach(f => { const st = f.querySelector(":scope > legend .step"); if (st && !f.hidden && f.offsetParent !== null) st.textContent = ++n; }); }
   renumber(); setTimeout(renumber, 400); form.addEventListener("change", () => setTimeout(renumber, 0));
+
+  // Started with quick add on the calendar ("More options" or "Make it public"): carry everything over, once
+  if (!EDIT && !ADMIN && FROMCAL) {
+    let q = null; try { q = JSON.parse(sessionStorage.getItem("heirloom-prefill") || "null"); sessionStorage.removeItem("heirloom-prefill"); } catch (e) { /* storage off */ }
+    if (q && Date.now() - q.at < 600000) {
+      const set = (id, v) => { $("#" + id).value = v || ""; };
+      set("title", q.title); set("description", q.description); set("date", q.date); set("startTime", q.startTime); set("endTime", q.endTime);
+      $("#allDay").checked = !!q.allDay; $("#allDay").dispatchEvent(new Event("change")); setEndDate(q.endDate); refreshRepeatLabels();
+      form.querySelectorAll('input[name="calendars"]').forEach(c => { c.checked = (q.calendars || []).includes(c.value); }); renderChannels();
+      // The full list of places can arrive a moment later, so the place is picked again then
+      const pickPlace = () => { if (!q.location) return; const known = places.includes(q.location), box = form.querySelector(`input[name="place"][value="${known ? CSS.escape(q.location) : "__other"}"]`); if (!box) return;
+        if (known) { const o = form.querySelector('input[name="place"][value="__other"]'); if (o.checked && $("#location").value === q.location) { o.checked = false; $("#location").value = ""; $("#otherPlace").hidden = true; } }
+        else { if (pickedPlaces().length) return; $("#location").value = q.location; $("#otherPlace").hidden = false; }
+        box.checked = true; update(); };
+      pickPlace(); placesChanged = pickPlace; update(); checkVenue();
+    }
+  }
 
   // Signed in on "My events"? Fill in their details on a new submission
   if (!EDIT && !ADMIN) {

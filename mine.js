@@ -93,7 +93,7 @@
     // Logged in and not asking for "My events": go straight on (Home, or the page that sent them here)
     if (!new URLSearchParams(location.search).has("mine")) {
       const nx = (new URLSearchParams(location.search).get("next") || "").replace(/\.html$/, "");
-      location.replace((/^(home|profile|portal|stays|church|sabbath|residency|submit|admin)$/.test(nx) ? nx : "home") + ".html"); return;
+      location.replace((/^(home|calendar|profile|portal|stays|church|sabbath|residency|submit|admin)$/.test(nx) ? nx : "home") + ".html"); return;
     }
     app.innerHTML = `<p class="loading">Loading your events…</p>`;
     try {
@@ -107,7 +107,7 @@
       if (window.HLNav) HLNav.setRoles({ email: r.email, admin: !!r.admin, volunteer: !!r.volunteer, resident: !!r.resident, church: !!r.church, sabbath: r.sabbath || "", residency: r.residency || "" });
       // Came from another page to log in: go back there
       const next = (new URLSearchParams(location.search).get("next") || "").replace(/\.html$/, "");
-      if (/^(home|profile|portal|stays|church|sabbath|residency|submit)$/.test(next) || (next === "admin" && (r.admin || r.resident))) { location.replace(next + ".html"); return; }
+      if (/^(home|calendar|profile|portal|stays|church|sabbath|residency|submit)$/.test(next) || (next === "admin" && (r.admin || r.resident))) { location.replace(next + ".html"); return; }
       // Everyone else lands on Home (the "My events" links add ?mine=1 to stay here)
       if (!new URLSearchParams(location.search).has("mine")) { location.replace("home.html"); return; }
       render(r);

@@ -22,7 +22,7 @@
   const roomsTxt = rooms => (rooms.length === 1 ? "Room " : "Rooms ") + rooms.join(rooms.length === 2 ? " & " : ", ");
   const nightsOf = s => { const n = diff(s.checkin, s.checkout); if (n <= 0) return [s.checkin]; const o = []; for (let i = 0; i < n; i++) o.push(add(s.checkin, i)); return o; };
 
-  let root, D, start, view = "up", q = "", dlg;
+  let root, D, start, view = "up", q = "", dlg, linked = false;
   const SPAN = () => (window.innerWidth < 640 ? 14 : 28);
 
   function token() { try { return (JSON.parse(localStorage.getItem("heirloom-session") || "null") || {}).token; } catch (e) { return ""; } }
@@ -53,6 +53,9 @@
       if (window.HLNav) HLNav.setRoles({ email: D.email, admin: !!D.admin, resident: true });
       start = start || add(D.today, -2);
       if (!busy()) draw();
+      // From the Calendar page: stays.html?stay=ST-… opens that stay
+      const want = new URLSearchParams(location.search).get("stay"), hit = want && !linked && D.stays.find(s => s.id === want);
+      if (hit && !busy()) { linked = true; details(hit); }
       // 2) Then check the residents' calendar for upcoming stays added or changed there
       call({ action: "staysSync", refresh: !!opts.refresh }).then(r => {
         if (!r.changed || !r.stays || root !== el) return;
