@@ -311,6 +311,40 @@
     showCostRows();
   }
 
+  /* ---------- Questions for people who RSVP ---------- */
+  const Q_MAX = 5, Q_TYPES = { one: "Pick one", many: "Pick any that apply", text: "Short answer", number: "A number" };
+  const Q_READY = {
+    parts: { q: "Which parts are you coming to?", type: "one", req: true, options: ["All of it", "Just the first part", "Just the second part"] },
+    allergies: { q: "Any food allergies?", type: "text" }, kids: { q: "How many kids?", type: "number" }, own: { q: "", type: "text" }
+  };
+  let asked = [];
+  // Read the cards back into the list (they're the only place it's typed)
+  function readQs() {
+    return [...$("#qList").children].map(c => { const type = c.querySelector("select").value, o = { q: c.querySelector("[data-k=q]").value.trim(), type, req: c.querySelector("[data-k=req]").checked };
+      const lines = c.querySelector("textarea").value.split("\n").map(x => x.trim()).filter(Boolean);
+      if (type === "one" || type === "many") o.options = lines.filter((x, i) => lines.indexOf(x) === i); else if (lines.length) o.kept = lines; // so switching the type back doesn't lose them
+      return o; });
+  }
+  function drawQs(focus) {
+    $("#qList").innerHTML = asked.map((q, i) => { const pick = q.type === "one" || q.type === "many"; return `<div class="q-card">
+      <label class="ql">Question ${i + 1}<input type="text" data-k="q" maxlength="120" value="${esc(q.q)}" placeholder="What would you like to know?"></label>
+      <label class="ql">How do they answer?<select>${Object.keys(Q_TYPES).map(t => `<option value="${t}"${t === q.type ? " selected" : ""}>${Q_TYPES[t]}</option>`).join("")}</select></label>
+      <label class="ql"${pick ? "" : " hidden"}>Choices, one per line<textarea rows="4">${esc((q.options || q.kept || []).join("\n"))}</textarea><span class="hint" style="margin:0;font-weight:400">2 to 8 choices. Change these to fit your event.</span></label>
+      <div class="q-foot"><label><input type="checkbox" data-k="req"${q.req ? " checked" : ""}> They have to answer</label><button type="button" class="link-btn" data-qdel="${i}" aria-label="Remove question ${i + 1}">Remove</button></div></div>`; }).join("");
+    $("#qAdd").hidden = asked.length >= Q_MAX;
+    $("#qAdd").querySelectorAll("[data-qadd]").forEach(b => { const r = Q_READY[b.dataset.qadd]; b.hidden = !!r.q && asked.some(x => x.q === r.q); });
+    if (focus != null) { const c = $("#qList").children[focus]; if (c) c.querySelector("[data-k=q]").focus(); }
+  }
+  $("#qAdd").addEventListener("click", e => { const b = e.target.closest("[data-qadd]"); if (!b) return; asked = readQs(); asked.push(JSON.parse(JSON.stringify(Q_READY[b.dataset.qadd]))); drawQs(asked.length - 1); });
+  $("#qList").addEventListener("click", e => { const b = e.target.closest("[data-qdel]"); if (!b) return; asked = readQs(); asked.splice(+b.dataset.qdel, 1); drawQs(); $("#qField").classList.remove("invalid"); });
+  $("#qList").addEventListener("change", e => { if (e.target.tagName !== "SELECT") return; asked = readQs(); drawQs(); });
+  function checkQs(list) {
+    const seen = {}; let say = "";
+    list.forEach((q, i) => { const k = q.q.toLowerCase(), why = !q.q ? "Write the question, or remove it." : seen[k] ? "Two of your questions are the same." : q.options && q.options.length < 2 ? "Add at least two choices." : q.options && q.options.length > 8 ? "Use 8 choices or fewer." : "";
+      seen[k] = 1; $("#qList").children[i].classList.toggle("bad", !!why); say = say || why; });
+    $("#qErr").textContent = say; return !say;
+  }
+
   /* ---------- RSVP options ---------- */
   form.querySelectorAll('input[name="rsvpMode"]').forEach(r => r.addEventListener("change", () => {
     document.querySelectorAll("[data-rsvp]").forEach(p => p.hidden = p.dataset.rsvp !== r.value);
@@ -455,6 +489,7 @@
       volBg: $("#volBg").checked, volTraining: $("#volTraining").value,
       spots: fd.get("spots") || "",
       rsvpReminders: !!fd.get("rsvpReminders"),
+      questions: readQs().map(({ kept, ...q }) => q),
       link: fd.get("rsvpMode") === "link" ? (fd.get("link") || "").trim() : "",
       linkLabel: fd.get("linkLabel"),
       imageMode: $("#multi").checked && multi.length ? "multi" : fd.get("imageMode"),
@@ -538,6 +573,7 @@
     if (v.repeat !== "none" && (!v.until || v.until <= v.date)) bad.push("until");
     if (v.costType && v.costType !== "free" && !v.cost) bad.push("cost");
     if (!CALMODE && $("#d-yes").checked && v.calendars.includes("public") && !v.types.length) bad.push("discord");
+    if (v.rsvpMode === "form" && !(CALMODE && ADMIN.cal === "residents") && !checkQs(v.questions)) bad.push("questions");
     if (v.rsvpMode === "link" && (!v.link || !/^https?:\/\/\S+\.\S+/i.test(v.link))) bad.push("link");
     if (!CALMODE) {
       if (!v.calendars.length && !(v.volunteer && v.volWho === "volunteers")) bad.push("calendars");
@@ -561,7 +597,7 @@
     if (bad.length) {
       const first = form.querySelector(`[data-f="${bad[0]}"]`);
       first.scrollIntoView({ behavior: "smooth", block: "center" });
-      const input = first.querySelector("input, textarea, select"); if (input) setTimeout(() => input.focus({ preventScroll: true }), 300);
+      const input = first.querySelector(".q-card.bad input") || first.querySelector("input, textarea, select"); if (input) setTimeout(() => input.focus({ preventScroll: true }), 300);
       return;
     }
     if (v.imageMode === "upload" && !upload) v.imageMode = "auto";
@@ -709,6 +745,7 @@
     $("#r-" + mode).checked = true;
     document.querySelectorAll("[data-rsvp]").forEach(p => p.hidden = p.dataset.rsvp !== mode);
     set("spots", e.spots); if ($("#rsvpReminders")) $("#rsvpReminders").checked = !!e.rsvpReminders; set("link", e.link); if (e.linkLabel) set("linkLabel", e.linkLabel);
+    asked = (e.questions || []).slice(); drawQs(); $("#qEditHint").hidden = false;
     form.querySelectorAll('input[name="calendars"]').forEach(c => c.checked = (e.calendars || []).includes(c.value));
     $("#volunteer").checked = !!e.volunteer;
     if (e.volunteer) {

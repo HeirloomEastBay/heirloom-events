@@ -195,6 +195,7 @@
     app.innerHTML = html;
     app.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { state.area = b.dataset.a; renderSignup(); });
     app.querySelectorAll("[data-sign]").forEach(b => b.onclick = () => { const o = list[+b.dataset.sign];
+      if ((o.questions || []).length) return askDlg(o);
       run(b, { action: "volSignup", eventId: o.id, date: o.date }, `You're signed up for ${o.title} on ${shortDay(o.date)}. We emailed you a confirmation.`); });
     app.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => { const o = list[+b.dataset.cancel];
       confirmDlg(`Cancel your spot?`, `${o.title} on ${dayName(o.date)}. If there's a waitlist, the next person moves in.`, "Cancel my spot",
@@ -341,6 +342,19 @@
     $("#no").onclick = () => dlg.close();
     $("#yes").onclick = e => go(e.currentTarget);
   }
+  // This event has questions: answer them, then sign up
+  function askDlg(o) {
+    dlgIn.innerHTML = `<h2>${esc(o.title)}</h2><p>${esc(dayName(o.date))}, ${esc(o.time)}</p><form novalidate>${H.qFields(o.questions)}<p class="form-error" role="alert" style="color:var(--barn);font-weight:600" hidden></p>
+      <div class="btns"><button type="button" class="btn btn-outline btn-sm" id="no">Never mind</button><button type="submit" class="btn btn-primary btn-sm" id="yes">${o.full ? "Join the waitlist" : "Sign up"}</button></div></form>`;
+    dlg.showModal();
+    $("#no").onclick = () => dlg.close();
+    dlgIn.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      const q = H.qRead(e.target, o.questions), er = e.target.querySelector(".form-error"); er.hidden = !q.missing;
+      if (q.missing) { er.textContent = "Please answer “" + q.ask + "”"; return q.missing.focus(); }
+      run($("#yes"), { action: "volSignup", eventId: o.id, date: o.date, answers: q.answers }, `You're signed up for ${o.title} on ${shortDay(o.date)}. We emailed you a confirmation.`);
+    };
+  }
   function coverDlg(slot, preselect) {
     const taken = {}; data.myRequests.forEach(r => { if (r.slotId === slot.id) taken[r.date] = r.status; });
     dlgIn.innerHTML = `<h2>Coverage for ${esc(slot.chore)}</h2><p>${esc(slot.monthly ? slot.dayText.replace(/^t/, "T") : slot.day + "s")}, ${esc(slot.time)}. Pick the dates you need covered. It shows up in the app for ${slot.residentsOnly ? "the residents" : "everyone"} who can do it.</p>
@@ -407,7 +421,7 @@
     ok: true, email: "ana@example.com", admin: false, hasEvents: true, form: "volunteer.html",
     me: { name: "Ana Diaz", first: "Ana", status: "Active volunteer", active: true, bgCleared: true, trainings: ["Animal chores", "Goat milking"] },
     opps: [
-      { id: "EV-1", date: nextDow(6), title: "Garden Workday", time: "9am–12pm", start: "09:00", end: "12:00", location: "The garden", description: "Putting the garden to bed for winter. Gloves and snacks provided.", image: "images/squash-tunnel.jpg", area: "Workday", who: "Anyone", bg: false, training: "", spots: 10, going: 4, full: false, mine: "", rid: "", missing: [] },
+      { questions: [{ q: "Which parts are you coming to?", type: "one", req: true, options: ["Working and lunch", "Just the work"] }, { q: "Any food allergies?", type: "text" }], id: "EV-1", date: nextDow(6), title: "Garden Workday", time: "9am–12pm", start: "09:00", end: "12:00", location: "The garden", description: "Putting the garden to bed for winter. Gloves and snacks provided.", image: "images/squash-tunnel.jpg", area: "Workday", who: "Anyone", bg: false, training: "", spots: 10, going: 4, full: false, mine: "", rid: "", missing: [] },
       { id: "EV-2", date: nextDow(0), title: "Sunday goat milking", time: "7am–8am", start: "07:00", end: "08:00", location: "Goat pen", description: "", image: "images/goats.jpg", area: "Animal chores", who: "Approved volunteers", bg: true, training: "Goat milking", spots: 1, going: 0, full: false, mine: "Going", rid: "R-1", missing: [] },
       { id: "EV-3", date: nextDow(5, 7), title: "Fence repair on the back pasture", time: "1pm–4pm", start: "13:00", end: "16:00", location: "Back pasture", description: "Restringing the goat fence before winter.", image: "", area: "One-off project", who: "Anyone", bg: true, training: "Power tools & woodshop", spots: 4, going: 4, full: true, mine: "", rid: "", missing: ["Power tools & woodshop training"] }
     ],
@@ -427,9 +441,9 @@
   // A resident's view (portal.html?resident) shows the monthly house chores too
   if (qs.has("resident")) {
     const now = new Date(), end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    const MC = [["Common Room", "Tidy & sweep/vacuum/mop + windows/doors", "Ana", 1], ["Sunroom", "Tidy & sweep/vacuum/mop + cobwebs + wipe table", "Nik", 0], ["Basement", "Tidy + sweep/vacuum/mop", "Brit", 0],
-      ["Main Floor Bathroom", "Clean + restock", "Ana", 0], ["Kitchen", "Wipe appliances, cupboards and inside fridge/microwave", "Lisa", 1], ["Kitchen/Guest Hallway/Basement Stairs", "Sweep/vacuum/mop", "", 0],
-      ["Front/Back Porch", "Shake out mats, remove items, sweep, wipe doors", "Nik", 0], ["Garage", "Clean egg counter/sink, wipe down fridge, vacuum rugs", "Brit", 0]];
+    const MC = [["Common Room", "Tidy & sweep/vacuum/mop + windows/doors", "Ana", 1], ["Sunroom", "Tidy & sweep/vacuum/mop + cobwebs + wipe table", "Sam", 0], ["Basement", "Tidy + sweep/vacuum/mop", "Brit", 0],
+      ["Main Floor Bathroom", "Clean + restock", "Ana", 0], ["Kitchen", "Wipe appliances, cupboards and inside fridge/microwave", "Jo", 1], ["Kitchen/Guest Hallway/Basement Stairs", "Sweep/vacuum/mop", "", 0],
+      ["Front/Back Porch", "Shake out mats, remove items, sweep, wipe doors", "Sam", 0], ["Garage", "Clean egg counter/sink, wipe down fridge, vacuum rugs", "Brit", 0]];
     demoData.me.resident = true;
     demoData.monthly = { month: H.dayKey(now).slice(0, 7), label: now.toLocaleDateString("en-US", { month: "long", year: "numeric" }), endsOn: H.dayKey(end),
       items: MC.map(([chore, details, who, d], i) => ({ id: "MC-" + (i + 1), chore, details, who: who ? who.toLowerCase() + "@example.com" : "", whoName: who === "Ana" ? "Ana" : who, mine: who === "Ana", done: d ? dIn(-3) : "", doneBy: d ? who : "" })) };

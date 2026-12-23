@@ -591,3 +591,12 @@ img, video, iframe, svg { max-width: 100%; }
   .wk-none { text-align: left; padding: 9px 0 0; }
   .wk-ev .n { font-size: 15px; } .wk-ev .t { font-size: 12.5px; }
 }
+
+/* Questions an event asks people who RSVP (HL.qFields) */
+.hq { display: grid; gap: 6px; margin: 14px 0; padding: 0; border: 0; min-width: 0; font-weight: 600; font-size: 15px; }
+.hq legend { padding: 0; margin-bottom: 6px; } .hq .hq-o { font-weight: 400; color: var(--ink-soft); font-size: 14px; }
+label.hq input { width: 100%; min-height: 46px; padding: 10px 13px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; font: inherit; font-weight: 400; font-size: 16px; }
+label.hq input[type="number"] { max-width: 130px; }
+fieldset.hq label { display: flex; flex-direction: row; gap: 10px; align-items: center; min-height: 40px; margin: 0; padding: 4px 0; font-weight: 400; font-size: 15.5px; cursor: pointer; }
+fieldset.hq label input { width: 20px !important; height: 20px; min-height: 0 !important; margin: 0; padding: 0; flex: none; accent-color: var(--forest); }
+.ev-rsvp .hq, .cd-in .hq { margin: 0; } .cd-in .hq { margin-top: 12px; }

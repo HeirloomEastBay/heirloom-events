@@ -15,8 +15,13 @@
 .per h2 { font-size: clamp(21px, 3vw, 27px); margin: 0 auto 0 0; }
 .per .rd { appearance: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; padding: 0 0 3px; }
 .per .rd:hover { border-color: var(--forest); }
-.ckey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; font-size: 13px; color: var(--ink-soft); }
-.ckey span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+/* The color key doubles as the switches: filled = showing, dashed and hollow = hidden */
+.ckey { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--ink-soft); }
+.ckey [data-tog] { appearance: none; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 5px 13px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ckey [data-tog]:hover { border-color: var(--forest); }
+.ckey [data-tog]::before { content: ""; width: 12px; height: 12px; box-sizing: border-box; border-radius: 4px; border: 2px solid var(--c); background: var(--c); }
+.ckey [data-tog][aria-pressed="false"] { background: none; border-style: dashed; color: var(--ink-soft); font-weight: 400; text-decoration: line-through; } .ckey [data-tog][aria-pressed="false"]::before { background: none; }
+.ckey .lnk { font-size: 13px; padding: 6px 4px; }
 
 /* Month */
 .mo { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
@@ -109,5 +114,7 @@ dialog.cd::backdrop { background: rgba(20, 30, 22, .5); }
   .tapd { display: block; position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; } .dy.sel { box-shadow: inset 0 0 0 2px var(--forest); }
   .dayl { display: block; margin-top: 6px; } .dayl > .btn { width: 100%; margin-top: 4px; }
   .rw { grid-template-columns: minmax(0, 1fr); } .rw .ac { justify-content: flex-start; margin-top: 5px; }
-  .ckey { font-size: 12.5px; gap: 5px 12px; } #calToast { bottom: 88px; width: max-content; }
+  .ckey { font-size: 12.5px; gap: 6px; } .ckey .kl { width: 100%; } .ckey [data-tog] { padding: 5px 10px; gap: 6px; } #calToast { bottom: 88px; width: max-content; }
 }
+/* Guest list on phones: one person under another */
+@media (max-width: 600px) { .gl, .gl tbody, .gl tr, .gl td { display: block; } .gl tr:first-child { display: none; } .gl tr { padding: 10px 0; border-bottom: 1px solid var(--line); } .cd-in .gl td { border: 0; padding: 1px 0; } .gl td:first-child { font-weight: 700; } .gl td:empty { display: none; } .gl td[data-l]::before { content: attr(data-l); color: var(--ink-soft); } }

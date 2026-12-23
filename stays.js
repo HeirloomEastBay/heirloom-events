@@ -209,7 +209,7 @@
         <div class="dd-f"><span>Room${D.rooms.length > 1 ? "s" : ""}</span><div class="st-pick" id="stPick"></div></div>
         <div class="g-only">
           <label class="dd-f">Guest name<input name="guest" maxlength="80" value="${esc(s.guest)}" placeholder="Sarah Jones, or The Cansler family"></label>
-          <label class="dd-f">Who they are / why <span class="opt">(optional, shows in parentheses)</span><input name="purpose" maxlength="80" value="${esc(s.purpose)}" placeholder="Sabbath 365, Lindsey's sister"></label>
+          <label class="dd-f">Who they are / why <span class="opt">(optional, shows in parentheses)</span><input name="purpose" maxlength="80" value="${esc(s.purpose)}" placeholder="Sabbath 365, Robin's sister"></label>
         </div>
         <p class="b-only st-hint" style="margin:0">For a room a resident lives in, use <b>Occupied</b> on the room's card instead. It has no end date.</p>
         <label class="dd-f b-only">Reason <span class="opt">(optional)</span><input name="reason" maxlength="80" value="${esc(s.status === "Blocked" ? s.purpose : "")}" placeholder="Painting, deep clean"></label>
@@ -313,7 +313,7 @@
       <form id="ocForm" class="st-form" novalidate>
         ${room ? "" : `<label class="dd-f">Which room<select name="room">${D.rooms.map(r => `<option value="${esc(r)}"${isOcc(r) ? " selected" : ""}>Room ${esc(r)}${isOcc(r) ? " (occupied)" : ""}</option>`).join("")}</select></label>`}
         <label class="dd-chk"><input type="checkbox" name="on"> <b>Occupied</b>: a resident lives here</label>
-        <label class="dd-f">Who lives there <span class="opt">(optional, everyone on this page sees it)</span><input name="who" maxlength="60" placeholder="Lisa Sharpe"></label>
+        <label class="dd-f">Who lives there <span class="opt">(optional, everyone on this page sees it)</span><input name="who" maxlength="60" placeholder="Jo Hale"></label>
       </form>
       <div class="dd-btns"><button class="btn btn-outline btn-sm" data-close>Cancel</button><button class="btn btn-forest btn-sm" id="ocGo">Save</button></div>`);
     const f = box.querySelector("#ocForm"), cur = () => room || f.elements.room.value;
@@ -337,9 +337,9 @@
     if (!demoD) {
       const mk = (id, rooms, guest, purpose, a, n, extra) => Object.assign({ id, rooms, guest, purpose, checkin: add(t, a), checkout: add(t, a + n), arriving: "", leaving: "", guests: "", email: "", phone: "", host: "", notes: "", status: "Booked", source: "Google Calendar", canEdit: true, bookedBy: "staff@heirloomeastbay.com" }, extra || {});
       demoD = { ok: true, sabbath: { year: Number(t.slice(0, 4)), nights: 47, goal: 365, waiting: 1 }, people: [{ name: "Jo Rivera", email: "jo@example.com", phone: "510-555-0101", sabbath: "Approved" }, { name: "Kim Lee", email: "kim@example.com", phone: "", sabbath: "" }],
-        email: "you@example.com", admin: true, me: "Lindsey Huffman", rooms: ["1", "2", "3", "4"], occupied: { "4": "Lisa Sharpe" }, today: t, checkinTime: "3pm", checkoutTime: "11am", inclCheckout: true, stays: [
+        email: "you@example.com", admin: true, me: "Robin Example", rooms: ["1", "2", "3", "4"], occupied: { "4": "Jo Hale" }, today: t, checkinTime: "3pm", checkoutTime: "11am", inclCheckout: true, stays: [
         mk("a", ["1", "2", "3"], "Cansler Family", "", -100, 10), mk("b", ["1", "2", "3", "4"], "Concord Board Retreat", "", -80, 2), mk("c", ["1"], "Sarah", "Sabbath 365", -5, 4, { sabbath: true, badge: true }), mk("r", [], "Jo Rivera", "Sabbath 365", 12, 7, { status: "Requested", sabbath: true, badge: true, guests: 2, email: "jo@example.com", notes: "Me and my spouse" }),
-        mk("d", ["1"], "Chris", "Norcal", 1, 4, { arriving: "16:00", guests: 1, host: "Brit" }), mk("e", ["3"], "Rachel Kuhn", "", -1, 3), mk("f", ["2", "3"], "Kim Lee", "Lindsey's sister", 6, 3, { guests: 3, email: "kim@example.com", source: "Website" }),
+        mk("d", ["1"], "Chris", "Norcal", 1, 4, { arriving: "16:00", guests: 1, host: "Brit" }), mk("e", ["3"], "Dana Reed", "", -1, 3), mk("f", ["2", "3"], "Kim Lee", "Robin's sister", 6, 3, { guests: 3, email: "kim@example.com", source: "Website" }),
         mk("g", ["4"], "", "Painting", 10, 2, { status: "Blocked" }), mk("h", ["1"], "Briana Clarke", "", 18, 20) ] };
     }
     const out = m => Object.assign({}, JSON.parse(JSON.stringify(demoD)), { message: m || "" });

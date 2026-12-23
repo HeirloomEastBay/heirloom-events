@@ -248,7 +248,7 @@
           V("Modular 1 – Kitchenette", false, false), V("Modular 2 – Plant Room", false, false), V("Yurt", true, false), V("Woodshop", false, false), V("Basement", false, false), V("Garage", false, false),
           V("Main Grass Area & Picnic Tables", true, true), V("Garden", true, true), V("Goat Pen", true, true), V("Chicken Coop", true, true), V("Prayer Labyrinth", true, true), V("Meadow & Stage", true, true),
           V("Playground", false, true), V("Pool", false, true), V("Orchard", false, true), V("Creek", false, true), V("Hills", true, true, false)],
-        res: [{ id: "r1", venues: ["Yurt"], what: "Book club", date: today, start: "19:00", end: "21:00", setup: 0.5, repeats: "Weekly", repeatKey: "weekly", until: add(today, 60), host: "Lindsey", notes: "", status: "Reserved", canEdit: true, bookedBy: "you@example.com" },
+        res: [{ id: "r1", venues: ["Yurt"], what: "Book club", date: today, start: "19:00", end: "21:00", setup: 0.5, repeats: "Weekly", repeatKey: "weekly", until: add(today, 60), host: "Robin", notes: "", status: "Reserved", canEdit: true, bookedBy: "you@example.com" },
           { id: "r2", venues: ["Modular 1 – Small Dance Studio"], what: "Dance practice", date: today, start: "10:00", end: "11:30", setup: 0, repeats: "", repeatKey: "none", until: "", host: "Theresa", notes: "", status: "Reserved", canEdit: false }],
         extra: [{ kind: "event", id: "EV-1", venue: "Event Barn (Autoshop)", start: "17:00", end: "21:00", title: "Play Night", status: "On the calendar" },
           { kind: "calendar", id: "c1", venue: "Main House – Sunroom/Porch", start: "17:30", end: "20:00", title: "Supper Church: Porch", status: "Residents' calendar" }] };
@@ -266,7 +266,7 @@
     const busy = [].concat(...Array.from({ length: span }, (_, i) => add(d, i)).map(dd => demoD.res.filter(r => r.status === "Reserved" && (r.date === dd || (r.repeatKey === "weekly" && r.date <= dd && (r.until || dd) >= dd && (parse(dd) - parse(r.date)) / DAY % 7 === 0) || (r.repeatKey === "days" && r.date <= dd && (r.until || dd) >= dd && r.weekdays.includes(wdOf(dd)))))
       .flatMap(r => r.venues.map(v => ({ kind: "reservation", id: r.id, venue: v, date: dd, start: r.start, end: r.end, padStart: p2(Math.max(0, Math.floor((mins(r.start) - r.setup * 60) / 60))) + ":" + p2((mins(r.start) - r.setup * 60) % 60), padEnd: p2(Math.floor((mins(r.end) + r.setup * 60) / 60)) + ":" + p2((mins(r.end) + r.setup * 60) % 60), title: r.what, host: r.host })))
       .map(o => o)).concat(inRange(today) ? demoD.extra.map(x => Object.assign({ date: today, padStart: x.start, padEnd: x.end }, x)) : []));
-    return JSON.parse(JSON.stringify({ ok: true, admin: true, me: "Lindsey Huffman", today, date: d, days: 1, venues: demoD.venues, busy,
+    return JSON.parse(JSON.stringify({ ok: true, admin: true, me: "Robin Example", today, date: d, days: 1, venues: demoD.venues, busy,
       reservations: demoD.res.map(r => Object.assign({ last: r.until || r.date }, r)), message: { venueSave: (b.id ? "Saved. " : "Reserved. ") + ((b.showOn || []).length ? "It's on the " + b.showOn.map(x => x === "Public" ? "public" : "residents'").join(" and ") + " calendar" + (b.showOn.length > 1 ? "s." : ".") : "It's on the venue schedule only."), venueCancel: "Cancelled. It's off the residents' calendar.", venueListSave: "Saved. The event form uses the new list right away." }[b.action] || "" }));
   }
 

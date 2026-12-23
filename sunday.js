@@ -115,8 +115,8 @@
   function demo() {
     const sun = n => { const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7) + 7 * n); return d.toISOString().slice(0, 10); };
     return { ok: true, kinds: ["Main", "Side", "Dessert", "Other"], skipped: [],
-      sundays: [{ date: sun(0), style: "Usual", main: null, bringing: [{ kind: "Side", what: "Roasted squash", name: "Lisa" }, { kind: "Dessert", what: "Apple crisp", name: "Nik" }] },
-        { date: sun(1), style: "Usual", main: { kind: "Main", what: "Chili", name: "Lindsey" }, bringing: [] },
+      sundays: [{ date: sun(0), style: "Usual", main: null, bringing: [{ kind: "Side", what: "Roasted squash", name: "Jo" }, { kind: "Dessert", what: "Apple crisp", name: "Sam" }] },
+        { date: sun(1), style: "Usual", main: { kind: "Main", what: "Chili", name: "Robin" }, bringing: [] },
         { date: sun(2), style: "Potluck", title: "Christmas potluck", dayNote: "Bring a dish to share!", bringing: [] }],
       notes: [{ title: "Advent begins", by: "Pastor Brit", posted: sun(-1), note: "This week we light the first candle: hope.\n\nRead Isaiah 9 with us.", format: "" }],
       audio: [{ id: "a1", title: "Waiting in hope", kind: "Weekly message", week: sun(-1), scripture: ["Isaiah 9:2-7"], pages: "" }],

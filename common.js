@@ -148,6 +148,7 @@
     add({ title: "Painting in the Farmhouse", start: at(nextDow(0) + 7, 14), end: at(nextDow(0) + 7, 16, 30),
       description: "An unhurried afternoon of painting the farm. All supplies provided; no experience needed.",
       cost: "$25", rsvp: true, eventId: "EV-demo-painting", spotsLeft: 3,
+      questions: [{ q: "Which parts are you coming to?", type: "one", req: true, options: ["Painting and supper", "Just the painting", "Just the supper"] }, { q: "Any food allergies?", type: "text" }, { q: "How many kids?", type: "number" }],
       details: "<h3>What we'll do</h3><p>We'll set up easels on the porch and in the sunroom and paint whatever catches your eye: the farmhouse, the hills, the goats if they hold still.</p><ul><li>All paints, brushes and canvases provided</li><li>Tea and cookies from the farm kitchen</li><li>Kids 10+ welcome with a grown-up</li></ul><p><b>Bring:</b> an apron or clothes you don't mind getting paint on.</p><img src=\"images/painting.jpg\" alt=\"Painting at an easel\"><p>Questions? <a href=\"mailto:staff@heirloomeastbay.com\">Email us</a>.</p>" });
     add({ title: "Fall Harvest Potluck", start: at(nextDow(6) + 21, 17), end: at(nextDow(6) + 21, 20),
       description: "Bring a dish to share and settle in at the long tables on the lawn. We'll supply cider, plates and a bonfire.",
@@ -189,5 +190,30 @@
   const ROOT = document.baseURI.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
   const eventUrl = e => ROOT + (/^e\/[a-z0-9-]+\/$/.test(e.page || "") ? e.page : "event.html?id=" + encodeURIComponent(e.ref || String(e.id).split("_")[0]));
   const buttonLabel = l => !l || /^get tickets$/i.test(String(l).trim()) ? "More info" : l;
-  window.HL = { parts, zoned, dayKey, fmt, fmtTimeRange, matchImage, addToGoogleLink, directionsLink, sanitize, subscribeLink, icsLink, sampleEvents, pad, publicCost, buttonLabel, eventUrl };
+  /* ---------- Questions an event asks people who RSVP ----------
+     qFields draws them (answers: [{ q, a }] fills them in); qRead collects what's typed.
+     Several choices are one text with " · " between them, the same as in the Sheet. */
+  const qEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let qCount = 0;
+  function qFields(qs, answers) {
+    const id = "hq" + (++qCount) + "_";
+    return (qs || []).map((q, i) => {
+      const was = String(((answers || []).find(x => x.q === q.q) || {}).a || ""), had = was.split(" · "), many = q.type === "many";
+      const label = `${qEsc(q.q)}${q.req ? "" : ` <span class="hq-o">(${many ? "pick any, optional" : "optional"})</span>`}${q.req && many ? ` <span class="hq-o">(pick any)</span>` : ""}`;
+      return q.options ? `<fieldset class="hq" data-q="${i}"><legend>${label}</legend>${q.options.map(o => `<label><input type="${many ? "checkbox" : "radio"}" name="${id + i}" value="${qEsc(o)}"${had.includes(o) ? " checked" : ""}><span>${qEsc(o)}</span></label>`).join("")}</fieldset>`
+        : `<label class="hq" data-q="${i}"><span>${label}</span><input type="${q.type === "number" ? "number" : "text"}" name="${id + i}" value="${qEsc(was)}"${q.type === "number" ? ' min="0" max="999" inputmode="numeric"' : ' maxlength="300"'}></label>`;
+    }).join("");
+  }
+  // { answers, missing: the first one that still needs an answer (or null), ask: its question }
+  function qRead(root, qs) {
+    const out = { answers: [], missing: null, ask: "" };
+    (qs || []).forEach((q, i) => {
+      const box = root.querySelector(`[data-q="${i}"]`); if (!box) return;
+      const a = q.options ? [...box.querySelectorAll("input:checked")].map(x => x.value) : [box.querySelector("input").value.trim()].filter(Boolean);
+      out.answers.push({ q: q.q, a: a });
+      if (q.req && !a.length && !out.missing) { out.missing = box.querySelector("input"); out.ask = q.q; }
+    });
+    return out;
+  }
+  window.HL = { qFields, qRead, parts, zoned, dayKey, fmt, fmtTimeRange, matchImage, addToGoogleLink, directionsLink, sanitize, subscribeLink, icsLink, sampleEvents, pad, publicCost, buttonLabel, eventUrl };
 })();

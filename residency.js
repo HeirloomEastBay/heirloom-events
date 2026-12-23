@@ -18,7 +18,7 @@
   const EDIT = QS.get("edit") ? { edit: QS.get("edit"), k: QS.get("k") || "" } : null, APPLY = QS.has("apply");
   let session = null, data = null, demoR = null;
   try { session = JSON.parse(localStorage.getItem("heirloom-session") || "null"); } catch (e) { /* storage off */ }
-  if (DEMO && /demo=resident/.test(location.search)) session = { token: "demo", email: "lisa@example.com" };
+  if (DEMO && /demo=resident/.test(location.search)) session = { token: "demo", email: "jo@example.com" };
   $("#footLine").textContent = `${C.ADDRESS} · ${C.EMAIL}`;
   const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
   const short = s => s ? parse(s).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }) : "";
@@ -244,7 +244,7 @@
   /* ---------- Preview mode ---------- */
   function demo(b) {
     const t = new Date().toISOString().slice(0, 10), plus = n => new Date(Date.parse(t + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
-    if (!demoR) demoR = { ok: true, email: "lisa@example.com", admin: false, resident: true, stage: "", applied: false, first: "Lisa", staff: "staff@heirloomeastbay.com", leanings: ["Excited", "Supportive", "Some questions", "Concerns"],
+    if (!demoR) demoR = { ok: true, email: "jo@example.com", admin: false, resident: true, stage: "", applied: false, first: "Jo", staff: "staff@heirloomeastbay.com", leanings: ["Excited", "Supportive", "Some questions", "Concerns"],
       list: [{ email: "sam@example.com", name: "Sam Ortiz", stage: "Resident feedback week", feedbackOpen: true, feedbackUntil: plus(5), mine: null,
         app: { "Applying for": "Short term (2-3 months)", "Arrival": "January 4, 2027", "Rooming": "Personal room", "Pets": "Yes", "Pet details": "One very calm orange cat", "Call to community": "I grew up in a big, loud church family and have been longing for that kind of shared life again.", "Appealing and challenging": "The rhythm of prayer and work is appealing. Early mornings will be a challenge!", "Faith statement": "I follow Jesus, and I'm learning to hold my questions with more peace.", "Church engagement": "Raised Nazarene; currently attending a small church in Oakland.", "Lifestyle": "Quiet evenings, loves to bake bread, tidy but not fussy." } },
         { email: "kai@example.com", name: "Kai Moreno", stage: "Interview with residents", feedbackOpen: false, app: { "Applying for": "Long term (over 3 months)", "Call to community": "…", "Faith statement": "…" } }] };

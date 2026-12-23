@@ -833,7 +833,7 @@
         audio: [],
         skipped: (() => { const out = []; let t = dateOf(today()); while (t.getUTCDay() !== 0) t = new Date(+t + 86400000); for (; t.toISOString().slice(0, 10) <= suns[suns.length - 1]; t = new Date(+t + 7 * 86400000)) if (t.getUTCDate() > 28) out.push(t.toISOString().slice(0, 10)); return out; })(),
         sundays: suns.map((day, i) => ({ date: day, style: i === 0 ? "Potluck" : "Usual", title: i === 0 ? "Thanksgiving potluck" : "", dayNote: i === 0 ? "A Thanksgiving-style potluck! Bring a dish to share: mains, sides and desserts all welcome." : "", main: i === 0 ? { id: "D-1", kind: "Main", what: "Veggie lasagna", name: "Riss K.", mine: false } : i === 2 ? { id: "D-4", kind: "Main", what: "", name: "Ana D.", mine: true } : null,
-          bringing: i === 0 ? [{ id: "D-2", kind: "Side", what: "Green salad", name: "Lisa S.", mine: false }, { id: "D-3", kind: "Dessert", what: "Apple crisp", name: "Ana D.", mine: true }] : [] })) };
+          bringing: i === 0 ? [{ id: "D-2", kind: "Side", what: "Green salad", name: "Jo H.", mine: false }, { id: "D-3", kind: "Dessert", what: "Apple crisp", name: "Ana D.", mine: true }] : [] })) };
     }
     demoState.events.sort((a, c) => a.next.localeCompare(c.next));
     if (!demoState.audio.length && !demoState._seeded) { demoState._seeded = true; const w = demoState.thisWeek, prev = (() => { const t = dateOf(w); t.setUTCDate(t.getUTCDate() - 7); return t.toISOString().slice(0, 10); })(), sil = silentWav();

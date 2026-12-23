@@ -39,7 +39,7 @@ Tapping an event's photo or title opens a popup with the **whole photo, uncroppe
 Links like `…/heirloom-events/?event=<id>` open an event's popup directly. Discord posts use these links.
 
 ### Admins (admin.html)
-Admins sign in on **My events** (same emailed code), then tap **Admin**. The Admins list is column C on the Settings tab. It starts with lindsey.j.huffman@gmail.com, staff@, community@ and admin@.
+Admins sign in on **My events** (same emailed code), then tap **Admin**. The Admins list is column C on the Settings tab. It starts with the owner's address, staff@, community@ and admin@.
 
 | Tab | What you can do |
 |---|---|
@@ -129,7 +129,7 @@ Residents (Role "Resident" on the People tab) get a lighter version of the Admin
 The **Venues** tab (Admin and Resident panels):
 - **Day view:** every venue as a row from 7am to 11pm. Green = reserved, gold = an event from the event form at that place (it holds the venue automatically), dashed = something on either calendar that mentions the venue (a heads-up only), striped = setup/cleanup time. Tap an open time to reserve it, or a bar for details.
 - **Week view:** switch Day / Week at the top. Week shows every venue down the side and Monday–Sunday across, with each booking as a short line ("7p–9p Book club"), in the same colors. Tap an empty day to reserve it. The page remembers which view you used last.
-- **Reserve:** what it's for, one or more venues, date, start/end, optional setup & cleanup (default 1 hour before and after, editable), repeats (weekly, every other week, monthly) until a date, host, notes. If you tick Residents' calendar it shows there as "📍 Yurt: Book club (Lindsey)".
+- **Reserve:** what it's for, one or more venues, date, start/end, optional setup & cleanup (default 1 hour before and after, editable), repeats (weekly, every other week, monthly) until a date, host, notes. If you tick Residents' calendar it shows there as "📍 Yurt: Book club (Robin)".
 - **Repeats** can also be **certain days each week** (e.g. Mon, Wed, Fri 3–4pm stretching).
 - **Also show it on:** off by default, so reservations stay on the venue schedule only. Tick Residents' calendar and/or Public calendar if needed, but anything worth a calendar spot should go through **Add an event** (which holds the venue too). The venue is held either way. On the public calendar it shows just the activity name and place; on the residents' calendar it's "📍 Venue: What (host)".
 - **Overlaps:** venues set to "Not allowed" refuse a second booking (admins can reserve anyway); "Heads-up" venues (outdoor spaces, Pool, Meadow & Stage, Main House) warn and let you go ahead.
@@ -346,6 +346,17 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 100 (Dec 24) · Show or hide right from the color key
+- On the Events page, the color key is now the on/off switches, in List, Week and Month: tap one to hide or show it. Hidden ones stay listed, crossed out. It replaces the "Layers" button; "What are these?" opens the same list with explanations. Each device remembers.
+
+### Round 99 (Dec 24) · Custom questions for people who RSVP
+- **On the event form**, under RSVPs / Volunteer sign-ups: up to 5 questions per event. Ready-made ones ("Which parts are you coming to?", "Any food allergies?", "How many kids?") or your own: pick one, pick any, short answer, or a number, with "They have to answer". Works for events added in Google Calendar that have RSVPs turned on too.
+- **Asked everywhere people RSVP:** event pages, the public calendar and Squarespace embed, the Calendar page, and the volunteer portal. Their answers are in the confirmation email, and "Change my RSVP" fills them back in.
+- **Guest lists** show each person's answers, with totals that count everyone in their group ("Planting and pizza: 14") and "No answer yet". Only admins, the host and co-hosts see answers.
+- RSVPing again with the same email updates the answers. Rewording a question starts its count over.
+- In the Sheet: a new **RSVP questions** tab (please don't edit it by hand) and an **Answers** column on **RSVPs**. Both are made by themselves the first time they're needed. No setup to run.
+- The preview's sample data only uses made-up names.
+
 ### Round 98 (Dec 24) · Volunteer sign-ups heading, "All events" links
 - On the event form, volunteer events now say **Volunteer sign-ups** with a line explaining it's automatic, instead of a bare "RSVPs" heading.
 - **All events** (and "See all events") on each event's own page go to heirloomeastbay.com/upcoming-events. The address is `ALL` at the top of event.js.
@@ -498,7 +509,7 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
 - **Public form link:** `residency.html?apply` always opens the about section and the interest form, even for someone signed in. Point the website's "apply" button here.
 - **Emailed copy:** applicants get a full copy of their answers, plus an "Edit my form" link (signed, no account needed). Edits update the same row (column "Updated"), Brit gets a short note, and the applicant gets a fresh copy. The link stops working once the step is "Approved (moving in)" or "Not approved".
 - **No 3-month trial:** switching someone to Resident no longer sets a lease, trial end date or reminder.
-- **Occupied guest rooms:** Settings → "Occupied guest rooms (room: who lives there)", e.g. `4: Lisa Sharpe`. An occupied room can't be booked on any date until it's unticked. Admins change it on the Guest rooms page (tap the room's card, or "A resident lives in a guest room?") or with the Occupied tick on a resident's People profile when their living space is a guest room.
+- **Occupied guest rooms:** Settings → "Occupied guest rooms (room: who lives there)", e.g. `4: Jo Hale`. An occupied room can't be booked on any date until it's unticked. Admins change it on the Guest rooms page (tap the room's card, or "A resident lives in a guest room?") or with the Occupied tick on a resident's People profile when their living space is a guest room.
 - **Living spaces:** Main house rooms 1-3, Guest room 4, Loft, Alcove. Set-up adds Loft and Alcove and puts Lisa in Guest room 4.
 
 ## Home pages, tab bar and alert emails (Nov 18, 2026)
@@ -588,7 +599,7 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
 - Fixed: Home now shows the saved copy right away while it refreshes (the first draw was failing).
 
 ## BK + Pastor Brit (Nov 18, 2026)
-- Setup adds Brit Keeton (britkeeton@gmail.com, goes by BK) as a resident and church family, and sets Brit's (staff@) preferred name to "Pastor Brit" so the two Brits are easy to tell apart in lists.
+- Setup adds Brit Keeton (goes by BK) as a resident and church family, and sets Brit's (staff@) preferred name to "Pastor Brit" so the two Brits are easy to tell apart in lists.
 - New setting **Song of the month: who else can post it (emails)** (BK by default): those people see Edit / New song on the Song of the month card on the church page.
 
 ## Home: Your chores, All Play, Church fam (Nov 18, 2026)

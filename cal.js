@@ -148,7 +148,7 @@
     const nRev = (D.mine.review || []).length, seg = (k, list, curr, label) => `<div class="cseg" role="group" aria-label="${label}">${list.map(([v, l, n]) => `<button type="button" data-${k}="${v}" aria-pressed="${v === curr}">${l}${n ? `<span class="n">${n}</span>` : ""}</button>`).join("")}</div>`;
     const failed = Object.keys(NAMES).filter(p => state[p] === "failed"), sc = $(".wk-sc"); if (sc) weekTop = sc.scrollTop;
     $("#calBar").innerHTML = `<h1>Events</h1>${signed() ? seg("f", [["all", "All"], ["mine", "My events"]].concat(admin() ? [["review", "Needs review", nRev]] : []), filter, "Show") : ""}
-      ${filter === "all" ? `<span class="push"></span>${seg("v", [["list", "List"], ["week", "Week"], ["month", "Month"]], view, "View")}${allowed().length > 1 ? `<button type="button" class="btn btn-outline btn-sm" id="cLayers" aria-haspopup="dialog">Layers (${layersOn().length})</button>` : ""}` : `<span class="push"></span>`}
+      ${filter === "all" ? `<span class="push"></span>${seg("v", [["list", "List"], ["week", "Week"], ["month", "Month"]], view, "View")}` : `<span class="push"></span>`}
       <button type="button" class="btn btn-primary btn-sm" id="cAdd">+ Add</button>`;
     $("#calNote").innerHTML = (!signed() ? `<p class="cal-signin">You're seeing public events. <a href="mine.html?next=calendar">Log in</a> to see yours, RSVP faster and more.</p>` : "")
       + (failed.length ? `<p class="cal-part">${failed.map(p => NAMES[p]).join(" and ")} didn't load. <button type="button" class="lnk" id="cRetry">Try again</button></p>` : "");
@@ -162,7 +162,7 @@
     const late = signed() && ["house", "mine", "chores"].some(p => state[p] === "loading");
     return `<div class="per"><h2 aria-live="polite">${esc(title)}</h2>${late ? `<span class="hint cbtn-w" style="font-size:13.5px"><span class="spinner"></span>Adding the rest…</span>` : ""}
       <button type="button" class="btn btn-outline btn-sm" data-go="0">Today</button><button type="button" class="rd" data-go="-1" aria-label="Back">‹</button><button type="button" class="rd" data-go="1" aria-label="Forward">›</button></div>
-      ${allowed().length > 1 ? `<div class="ckey">${layersOn().map(k => `<span style="--c:${L[k][1]}">${L[k][0]}</span>`).join("")}</div>` : ""}`;
+      ${allowed().length > 1 ? `<div class="ckey" role="group" aria-label="Show or hide on the calendar"><span class="kl">Tap to show or hide:</span>${allowed().map(k => `<button type="button" data-tog="${k}" aria-pressed="${isOn(k)}" style="--c:${L[k][1]}" title="${esc(L[k][2])}">${L[k][0]}</button>`).join("")}<button type="button" class="lnk" id="cLayers" aria-haspopup="dialog">What are these?</button></div>` : ""}`;
   }
   const dayNum = (d, t) => house() && d >= TODAY ? `<button type="button" class="num" data-add="${d}" aria-label="Add something on ${long(d)}" title="Add something">${t}</button>` : `<span class="num">${t}</span>`;
 
@@ -221,7 +221,7 @@
       const its = vis.filter(i => i.a === d || d === a && i.a < d && i.z >= d); if (!its.length) continue; any = true;
       h += `<div class="dhd">${long(d)}${d === TODAY ? " <em>Today</em>" : d === add(TODAY, 1) ? " <em>Tomorrow</em>" : ""}${plus(d)}</div>` + its.map(i => row(i)).join("");
     }
-    return per("Coming up").replace(/<button type="button" class="(btn btn-outline btn-sm|rd)" data-go[\s\S]*?<\/button>/g, "") + (any ? h : `<p class="non">Nothing through ${md(through)}.${signed() ? " Try turning on more layers." : ""}</p>`)
+    return per("Coming up").replace(/<button type="button" class="(btn btn-outline btn-sm|rd)" data-go[\s\S]*?<\/button>/g, "") + (any ? h : `<p class="non">Nothing through ${md(through)}.${signed() ? " Tap a color above to show more." : ""}</p>`)
       + `<div class="lmore"><button type="button" class="btn btn-outline btn-sm" id="lMore">Show 2 more weeks</button><label for="lThru">Show through</label><input type="date" id="lThru" min="${TODAY}" max="${add(TODAY, 183)}" value="${through}"></div>`;
   }
 
@@ -349,21 +349,23 @@
     const head = `<h2>${admin() || i.host ? "Guest list" : "Who's coming"}</h2><p>${esc(i.title)} · ${short(i.a)}</p>`; dialog(head + `<p class="ld"><span class="spinner"></span>Loading…</p>`, i);
     try {
       const r = await call({ action: "calGuestsGet", id: i.rsvp.id, date: i.rsvp.date });
-      dialog(head + `<p><b>${r.going} going</b></p>${r.guests.length ? `<table><tr><th>Name</th><th>People</th>${r.full ? "<th>Email</th><th>Note</th>" : ""}</tr>${r.guests.map(g => `<tr><td>${esc(g.name)}${g.waitlist ? " (waitlist)" : ""}</td><td>${g.people}</td>${r.full ? `<td>${esc(g.email)}</td><td>${esc(g.note)}</td>` : ""}</tr>`).join("")}</table>` : ""}<div class="bt">${bt("open", i, "Back to event")}</div>`, i);
+      const said = r.full && r.guests.some(g => (g.answers || []).length);
+      dialog(head + `<p><b>${r.going} going</b></p>${(r.totals || []).map(t => `<p class="qt"><b>${esc(t.q)}</b><br>${t.items ? t.items.map(x => `${esc(x.a)}: <b>${x.n}</b>`).concat(t.none ? [`No answer yet: <b>${t.none}</b>`] : []).join(" · ") : `<b>${t.sum}</b>`}</p>`).join("")}${r.guests.length ? `<table class="gl"><tr><th>Name</th><th>People</th>${r.full ? `<th>Email</th>${said ? "<th>Answers</th>" : ""}<th>Note</th>` : ""}</tr>${r.guests.map(g => `<tr><td>${esc(g.name)}${g.waitlist ? " (waitlist)" : ""}</td><td data-l="People: ">${g.people}</td>${r.full ? `<td>${esc(g.email)}</td>${said ? `<td>${(g.answers || []).map(x => `${esc(x.q)} <b>${esc(x.a)}</b>`).join("<br>")}</td>` : ""}<td${g.note ? ` data-l="Note: "` : ""}>${esc(g.note)}</td>` : ""}</tr>`).join("")}</table>` : ""}<div class="bt">${bt("open", i, "Back to event")}</div>`, i);
     } catch (e) { dialog(head + `<p class="er">${esc(e.message)}.</p>`, i); }
   }
   function rsvp(i) {
-    const g = i.going, e = i.e, full = !g && e.spotsLeft === 0, m = read("heirloom-me") || {}, val = (n, v, l, t, x) => `<label class="fl">${l}<input name="${n}" type="${t}" value="${esc(v)}"${x || ""}></label>`;
+    const g = i.going, e = i.e, asks = (g && g.questions) || e.questions || [], full = !g && e.spotsLeft === 0, m = read("heirloom-me") || {}, val = (n, v, l, t, x) => `<label class="fl">${l}<input name="${n}" type="${t}" value="${esc(v)}"${x || ""}></label>`;
     const d = dialog(`<h2>${g ? "Change my RSVP" : full ? "Join the waitlist" : "RSVP"}</h2><p>${esc(i.title)} · ${short(i.a)}${i.time ? ", " + esc(i.time) : ""}</p><form novalidate>${val("name", g ? g.name : me.name || m.name || "", "Your name", "text", ' autocomplete="name"')}${val("email", g ? g.email : signed() ? me.email || session.email || "" : "", "Email", "email", g || signed() ? " readonly" : ' autocomplete="email"')}
-      ${val("people", g ? g.people : 1, "How many people, including you?", "number", ' min="1" max="20"')}<label class="fl">Anything we should know? (optional)<textarea name="note" rows="2" maxlength="500">${esc(g ? g.note : "")}</textarea></label><p class="er" role="alert"></p>
+      ${val("people", g ? g.people : 1, "How many people, including you?", "number", ' min="1" max="20"')}${H.qFields(asks, g && g.answers)}<label class="fl">Anything we should know? (optional)<textarea name="note" rows="2" maxlength="500">${esc(g ? g.note : "")}</textarea></label><p class="er" role="alert"></p>
       <div class="bt"><button type="submit" class="btn btn-primary btn-sm">${g ? "Save" : full ? "Add me to the waitlist" : "Count me in"}</button>${g ? bt("leave", i, "Can't make it") : ""}</div></form>`, i);
     d.querySelector("form").onsubmit = ev => { ev.preventDefault(); const f = ev.target.elements, name = f.name.value.trim(), email = f.email.value.trim(), er = d.querySelector(".er");
       if (!name) { er.textContent = "Please add your name."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { er.textContent = "Please add your email."; return; }
-      go(ev.target.querySelector("[type=submit]"), () => call({ action: "rsvp", eventId: i.rsvp.id, date: i.rsvp.date, name, email, people: +f.people.value || 1, note: f.note.value.trim() }), r => r.status === "Waitlist" ? "You're on the waitlist. We'll email you if a spot opens up." : g ? "RSVP saved." : "You're on the list! We emailed you a confirmation."); };
+      const q = H.qRead(ev.target, asks); if (q.missing) { er.textContent = "Please answer “" + q.ask + "”"; q.missing.focus(); return; }
+      go(ev.target.querySelector("[type=submit]"), () => call({ action: "rsvp", eventId: i.rsvp.id, date: i.rsvp.date, name, email, people: +f.people.value || 1, note: f.note.value.trim(), answers: q.answers }), r => r.status === "Waitlist" ? "You're on the waitlist. We'll email you if a spot opens up." : g ? "RSVP saved." : "You're on the list! We emailed you a confirmation."); };
   }
   const leave = (rid, title) => sure("Can't make it?", `We'll take you off the list for “${esc(title)}”.`, "Take me off", () => call({ action: "calLeave", rid }), r => r.message || "You're off the list.");
   function layersDlg() {
-    dialog(`<h2>Layers</h2><p>Pick what shows on your calendar. This device remembers.</p>${allowed().map(k => `<label class="ck ly"><input type="checkbox" data-layer="${k}"${isOn(k) ? " checked" : ""}><i style="--c:${L[k][1]}"></i><span>${L[k][0]}<small>${L[k][2]}</small></span></label>`).join("")}<div class="bt"><button type="button" class="btn btn-forest btn-sm" data-x>Done</button></div>`);
+    dialog(`<h2>What shows on your calendar</h2><p>Tick what you want to see in List, Week and Month. This device remembers.</p>${allowed().map(k => `<label class="ck ly"><input type="checkbox" data-layer="${k}"${isOn(k) ? " checked" : ""}><i style="--c:${L[k][1]}"></i><span>${L[k][0]}<small>${L[k][2]}</small></span></label>`).join("")}<div class="bt"><button type="button" class="btn btn-forest btn-sm" data-x>Done</button></div>`);
   }
   function dayDlg(d) { dialog(`<h2>${long(d)}</h2><div style="margin-top:12px">${onDay(d).map(i => row(i)).join("")}</div>${house() && d >= TODAY ? `<div class="bt"><button type="button" class="btn btn-outline btn-sm" data-add="${d}">+ Add on ${short(d)}</button></div>` : ""}`); }
 
@@ -446,6 +448,7 @@
     if (d.open) { const i = get(d.open); return i && detail(i); } if (d.guests) return guests(get(d.guests)); if (d.rsvp) return rsvp(get(d.rsvp));
     if (d.leave) { const i = get(d.leave); return leave(i.going.rid, i.title); } if (d.leaveid) { const g = D.mine.going.find(x => x.rid === d.leaveid); return leave(g.rid, g.title); }
     if (d.rev) return review(d.rev, +d.n);
+    if (d.tog) { setLayer(d.tog, !isOn(d.tog)); draw(); const b = $(`[data-tog="${d.tog}"]`); return b && b.focus({ preventScroll: true }); }
     if (t.id === "cLayers") return layersDlg(); if (t.id === "cAdd") return quick({ date: view === "list" || sel < TODAY || cur < TODAY && view === "week" ? TODAY : sel });
     if (t.id === "cRetry") return Object.keys(NAMES).filter(p => state[p] === "failed").forEach(p => load(p));
     if (t.id === "lMore") { through = add(through, 14); return draw(); }
@@ -481,9 +484,10 @@
     if (QS.get("fail") === a) return later({ ok: false, error: "Something went wrong on our end" });
     if (a === "calHouseLoad") return later(ok({ items: DM.house, quick: quickList })); if (a === "calQuickGet") return later(ok({ quick: quickList }));
     if (a === "calMineLoad") return later(ok({ me: Object.assign({ email: "you@example.com", name: "Robin Example" }, me), hosting: house() ? [{ id: "EV-gn", title: "Residents' Game Night", date: add(TODAY, 3), when: short(add(TODAY, 3)) + ", 7–10pm", status: "Published", calendars: "Residents", location: "Main House", rsvp: true, going: 3, editUrl: "submit.html?edit=EV-gn", guestsUrl: "" }] : [],
-      going: [{ rid: "R1", id: "EV-demo-painting", date: (DM.pub.find(e => e.eventId === "EV-demo-painting") || {}).occurrence, title: "Painting in the Farmhouse", people: 2, status: "Going", note: "", name: "Robin Example", email: "you@example.com" }], pending: me.admin ? DM.pending : [], review: me.admin ? DM.review : [] }));
+      going: [{ rid: "R1", id: "EV-demo-painting", date: (DM.pub.find(e => e.eventId === "EV-demo-painting") || {}).occurrence, title: "Painting in the Farmhouse", people: 2, status: "Going", note: "", questions: (DM.pub.find(e => e.eventId === "EV-demo-painting") || {}).questions, answers: [{ q: "Which parts are you coming to?", a: "Just the painting" }], name: "Robin Example", email: "you@example.com" }], pending: me.admin ? DM.pending : [], review: me.admin ? DM.review : [] }));
     if (a === "calChoresLoad") return later(ok({ items: [0, 7, 14, 21].flatMap(n => [{ id: "c1" + n, title: "AM animal chores", date: add(TODAY, n + 2), start: "09:00", end: "10:00", time: "9–10am", mine: true, who: "You" }].concat(house() ? [{ id: "c2" + n, title: "Milking", date: add(TODAY, n + 1), start: "08:00", end: "08:30", time: "8–8:30am", who: "Jo", need: n === 7 }, { id: "c3" + n, title: "Kitchen duty", date: add(TODAY, n + 3), start: "", end: "", time: "after dinner", who: "Kim" }] : [])) }));
-    if (a === "calGuestsGet") return later(ok({ full: admin(), going: 3, guests: [{ name: "Kim Park", people: 1, email: "kim@example.com", note: "" }, { name: "Jo Hale", people: 2, email: "jo@example.com", note: "Bringing chips" }] }));
+    if (a === "calGuestsGet") return later(ok({ full: admin(), going: 3, totals: admin() ? [{ q: "Which parts are you coming to?", items: [{ a: "Painting and supper", n: 2 }, { a: "Just the painting", n: 0 }, { a: "Just the supper", n: 0 }], none: 1 }, { q: "How many kids?", sum: 1 }] : [],
+      guests: [{ name: "Kim Park", people: 1, email: "kim@example.com", note: "", answers: [] }, { name: "Jo Hale", people: 2, email: "jo@example.com", note: "Bringing chips", answers: [{ q: "Which parts are you coming to?", a: "Painting and supper" }, { q: "Any food allergies?", a: "Peanuts" }, { q: "How many kids?", a: "1" }] }] }));
     if (a === "calQuick") { const id = "q" + (++DM.n), s = b.allDay ? at(b.date) : at(b.date, b.startTime), n = b.allDay ? at(add(b.endDate || b.date, 1)) : at(b.date, b.endTime || b.startTime);
       DM.house.push({ id: "r" + id + "_1", eventId: id, ref: "EV-" + id, title: b.title, start: s.toISOString(), end: n.toISOString(), allDay: b.allDay, location: b.location, description: b.description, kind: "form", by: "Robin", residents: true, canEdit: true }); return later(ok({ message: "It's on the residents' calendar." })); }
     if (a === "staySave") { if (b.rooms.includes("2") && !b.id) return later({ ok: false, error: "Room 2 is taken then (Priya & Dev)" }); const id = "st" + (++DM.n); DM.house.push({ id: "r" + id + "_1", eventId: id, stayId: id, title: "Room " + b.rooms.join(" & ") + ": " + b.guest, start: at(b.checkin).toISOString(), end: at(add(b.checkout, 1)).toISOString(), allDay: true, kind: "stay", residents: true, canEdit: true }); return later(ok({ message: "Booked. It's on the residents' calendar." })); }

@@ -357,10 +357,10 @@
             { key: "Kids Bible story", label: "Kids Bible story", done: false, detail: "", href: "church.html?manage=1&do=audio&kind=Kids%20Bible%20story", cta: "Add a recording" },
             { key: "song", label: "Song of the month (December)", done: false, detail: "", href: "church.html?manage=1&do=song", cta: "Add the song" }],
           supper: { day: plus(5), style: "Usual", title: "", main: "", sides: 2 }, email: { status: "Auto", auto: false, count: 24, href: "church.html?manage=1&do=weekly" }, done: false } : null,
-        first: admin ? (pastor ? "Pastor Brit" : "Brit") : resident ? "Lindsey" : volunteer ? "Ana" : "Erin", today: t,
+        first: admin ? (pastor ? "Pastor" : "Robin") : resident ? "Robin" : volunteer ? "Ana" : "Erin", today: t,
         roles: { admin, approver: admin, resident, volunteer, pastor, church: resident || volunteer, partner: who === "other" ? "Soundbird" : "", sabbath: who === "other" ? "Interview" : "", residency: "" },
         week: [{ id: "e1_1", title: "Farm Work Day", start: at(0, 9), end: at(0, 12), location: "Garden", photo: "images/chickens.jpg", description: "Help us get the beds ready for winter. Gloves and snacks provided; bring water.", source: "heirloom", rsvp: true, cost: "$5 suggested donation" }, { id: "r1", title: "House meeting", start: at(1, 18, 45), end: at(1, 20), location: "Farmhouse", residents: true },
-          { id: "e2_1", title: "Sound Bath at the Sanctuary", start: at(2, 19), end: at(2, 20, 30), location: "Yurt", source: "soundbird" }, { id: "r2", title: "Room 2: Kim Lee (Lindsey's sister)", start: plus(3) + "T00:00:00.000Z", end: plus(5) + "T00:00:00.000Z", allDay: true, residents: true },
+          { id: "e2_1", title: "Sound Bath at the Sanctuary", start: at(2, 19), end: at(2, 20, 30), location: "Yurt", source: "soundbird" }, { id: "r2", title: "Room 2: Kim Lee (Robin's sister)", start: plus(3) + "T00:00:00.000Z", end: plus(5) + "T00:00:00.000Z", allDay: true, residents: true },
           { id: "e3_1", title: "Supper Church", start: at(5, 17, 30), end: at(5, 19), location: "Farmhouse" }].filter(e => resident || !e.residents),
         mine: { upcoming: who === "other" ? 3 : 1, waiting: who === "other" ? 1 : 0 } };
       if (admin) { demoD.alerts = [{ key: "demo1", id: "", kind: "events", type: "Event request", title: "Knit & Sip on the Porch", sub: "Sue Miller · Sat, Nov 22", link: "admin.html" },

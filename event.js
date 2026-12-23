@@ -61,17 +61,21 @@
     wire(d, up);
     if (act && $("#" + act)) $("#" + act).focus({ preventScroll: true });
   }
+  // Each date can have its own (same-named repeating events share a page)
+  const asks = d => d.questions || E.questions || [];
+  let shown = [], said = null; // what they've answered so far, kept when the page redraws
   function form(up, d) {
     return `<h2 id="rH">${d.spotsLeft === 0 ? "Join the waitlist" : E.volunteer ? "Sign up to help" : "RSVP"}</h2><p class="small">No account needed. We'll email you a confirmation.</p>
       <form id="rf" novalidate>${up.length > 1 ? `<label>Which date?<select id="rDate">${up.map(x => `<option value="${esc(x.occurrence)}"${x === d ? " selected" : ""}>${esc(long(D(x.start), { weekday: "short", month: "short", day: "numeric" }))}${x.spotsLeft === 0 ? " (waitlist)" : x.spotsLeft != null ? ` (${x.spotsLeft} left)` : ""}</option>`).join("")}</select></label>` : ""}
         <div class="two"><label>Your name<input id="rName" autocomplete="name" maxlength="80"></label><label>Email<input id="rEmail" type="email" inputmode="email" autocomplete="email" maxlength="120"></label></div>
         <label>How many people, including you?<select id="rPeople">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option>${n}</option>`).join("")}</select></label>
+        ${H.qFields ? H.qFields(shown = asks(d), said) : ""}
         <label>Anything we should know? (optional)<textarea id="rNote" rows="2" maxlength="500" placeholder="Allergies, kids coming, questions…"></textarea></label>
         <input class="hp" id="rWeb" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="err" role="alert" id="rErr"${err ? "" : " hidden"}>${esc(err)}</p>
         <button class="btn btn-primary" id="rGo">${d.spotsLeft === 0 ? "Add me to the waitlist" : "Count me in"}</button></form>`;
   }
   const FIELDS = ["rName", "rEmail", "rPeople", "rNote", "rDate"];
-  const keepForm = () => { const v = {}; FIELDS.forEach(k => { if ($("#" + k)) v[k] = $("#" + k).value; }); return v; };
+  const keepForm = () => { const v = {}; if (H.qRead && $("#rf")) said = H.qRead($("#rf"), shown).answers.map(x => ({ q: x.q, a: x.a.join(" · ") })); FIELDS.forEach(k => { if ($("#" + k)) v[k] = $("#" + k).value; }); return v; };
   // Redraw without losing what someone has typed
   function redraw() { const v = keepForm(); draw(); FIELDS.forEach(k => { const el = $("#" + k); if (el && v[k] != null && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === v[k]))) el.value = v[k]; }); }
 
@@ -90,9 +94,11 @@
       const bad = (m, id) => { err = m; $("#rErr").textContent = m; $("#rErr").hidden = false; if (id) $("#" + id).focus(); };
       if (!name) return bad("Please add your name.", "rName");
       if (!/^\S+@\S+\.\S+$/.test(email)) return bad("Please add an email we can send your confirmation to.", "rEmail");
+      const q = H.qRead ? H.qRead(f, shown) : null;
+      if (q && q.missing) { bad("Please answer “" + q.ask + "”"); return q.missing.focus(); }
       const b = $("#rGo"), was = b.textContent; err = ""; $("#rErr").hidden = true; b.disabled = true; b.innerHTML = `<span class="spinner"></span> Saving…`;
       try {
-        const r = await (await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "rsvp", eventId: when.eventId || E.eventId, date: when.occurrence, name, email, people, note: $("#rNote").value.trim(), website: $("#rWeb").value }) })).json();
+        const r = await (await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "rsvp", eventId: when.eventId || E.eventId, date: when.occurrence, name, email, people, note: $("#rNote").value.trim(), answers: q ? q.answers : undefined, website: $("#rWeb").value }) })).json();
         if (!r.ok) throw new Error(r.error || "Something went wrong");
         const wait = r.status === "Waitlist"; when.spotsLeft = r.spotsLeft;
         done = `<div role="status" tabindex="-1" id="rOk"><h2 id="rH">${wait ? "You're on the waitlist" : r.updated ? "RSVP updated" : "You're on the list!"}</h2><p>${wait ? "It's full right now. If a spot opens up, you'll move in automatically and we'll email you." : `See you ${esc(long(D(when.start), { weekday: "long", month: "long", day: "numeric" }))}! We sent a confirmation to ${esc(email)}. It has a link to cancel if plans change.`}</p></div>`;

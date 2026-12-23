@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <script src="theme.js?v=20261203b"></script>
-<link rel="stylesheet" href="styles.css?v=20261203b">
+<link rel="stylesheet" href="styles.css?v=20261224d">
 <style>
   .intro { background: var(--forest-fill); color: #fff; padding: 44px 0 40px; position: relative; overflow: hidden; }
   .intro .kicker { color: var(--sage); }
@@ -64,6 +64,14 @@
   .toggle input { width: 20px; height: 20px; accent-color: var(--forest); }
 
   /* Photo choices */
+  .q-add { display: flex; flex-wrap: wrap; gap: 8px; }
+  .q-add button { min-height: 40px; padding: 8px 14px; border: 1.5px dashed var(--forest); border-radius: 999px; background: none; color: var(--forest); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .q-card { border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px; margin-bottom: 12px; display: grid; gap: 12px; }
+  .q-card label.ql { display: grid; gap: 5px; font-weight: 600; font-size: 14.5px; }
+  .q-card .q-foot { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
+  .q-card .q-foot label { display: flex; gap: 8px; align-items: center; font-size: 14.5px; cursor: pointer; } .q-card .q-foot input { width: 20px; height: 20px; accent-color: var(--forest); }
+  .q-card :is(input, textarea, select) { font-weight: 400; }
+  .invalid .q-card:not(.bad) :is(input, textarea, select) { border-color: var(--line); }
   .rsvp-modes { margin-bottom: 0; }
   .rsvp-modes .mode label { min-height: 58px; }
   .photo-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
@@ -389,6 +397,19 @@
               <input type="number" id="spots" name="spots" min="1" max="2000" inputmode="numeric" placeholder="No limit" style="max-width:180px">
               <p class="hint">Leave blank for no limit. If it fills up, people can join a waitlist and move in when someone cancels.<span id="spotsSee"> See who's coming any time in My events.</span></p>
             </div>
+            <div class="field" data-f="questions" id="qField">
+              <span class="lbl">Want to ask people anything? <span class="opt">(optional, up to 5)</span></span>
+              <p class="hint" style="margin:0 0 10px">They answer when they sign up. Only you, your co-hosts and admins see the answers, on the guest list.</p>
+              <div id="qList"></div>
+              <div class="q-add" id="qAdd" role="group" aria-label="Add a question">
+                <button type="button" data-qadd="parts">+ Which parts are you coming to?</button>
+                <button type="button" data-qadd="allergies">+ Any food allergies?</button>
+                <button type="button" data-qadd="kids">+ How many kids?</button>
+                <button type="button" data-qadd="own">+ Write my own</button>
+              </div>
+              <div class="err" id="qErr"></div>
+              <p class="hint" id="qEditHint" hidden>People who already signed up can answer by signing up again with the same email. It updates their RSVP. If you reword a question, its count starts over.</p>
+            </div>
             <label class="check" style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="rsvpReminders" name="rsvpReminders"> <span>Email everyone who RSVPs a reminder the day before</span></label>
           </div>
           <div data-rsvp="link" hidden>
@@ -568,10 +589,10 @@
   </footer>
 
 <script src="config.js?v=20261203b"></script>
-<script src="common.js?v=20261203b"></script>
+<script src="common.js?v=20261224d"></script>
 <script src="nav.js?v=20261224b"></script>
 <script src="install.js?v=20261203b"></script>
 <script src="flyer.js?v=20261203b"></script>
-<script src="submit.js?v=20261224c"></script>
+<script src="submit.js?v=20261224d"></script>
 </body>
 </html>

@@ -659,7 +659,7 @@
     const add = (mk, n) => { const [y, m] = mk.split("-").map(Number); return key(new Date(y, m - 1 + n, 1)); };
     const lab = mk => { const [y, m] = mk.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }); };
     if (!demoMo) {
-      const res = [["lindsey@example.com", "Lindsey Huffman"], ["nik@example.com", "Nik"], ["brit@example.com", "Brit"], ["lisa@example.com", "Lisa Sharpe"]];
+      const res = [["robin@example.com", "Robin Example"], ["sam@example.com", "Sam"], ["brit@example.com", "Brit"], ["jo@example.com", "Jo Hale"]];
       const MC = [["Common Room", "Tidy & sweep/vacuum/mop + windows/doors"], ["Sunroom", "Tidy & sweep/vacuum/mop + cobwebs + wipe table"], ["Basement", "Tidy + sweep/vacuum/mop"], ["Main Floor Bathroom", "Clean + restock"],
         ["Kitchen", "Wipe appliances, cupboards and inside fridge/microwave"], ["Kitchen/Guest Hallway/Basement Stairs", "Sweep/vacuum/mop"], ["Front/Back Porch", "Shake out mats, remove items, sweep, wipe doors"], ["Garage", "Clean egg counter/sink, wipe down fridge, vacuum rugs"]];
       demoMo = { residents: res.map(([email, name]) => ({ email, name })), chores: MC.map(([chore, details], i) => ({ id: "MC-" + (i + 1), chore, details })), who: {}, done: {} };
@@ -673,7 +673,7 @@
     if (b.action === "adminMonthlyRemove") D.chores = D.chores.filter(c => c.id !== b.id);
     const nm = e => (D.residents.find(r => r.email === e) || { name: "" }).name.split(" ")[0];
     return { ok: true, month: mk, label: lab(mk), current: cur, prev: mk > add(cur, -12) ? add(mk, -1) : "", next: mk < add(cur, 2) ? add(mk, 1) : "", residents: D.residents, canEdit: !RES(),
-      items: D.chores.map(c => { const who = whoOf(mk, c.id), done = D.done[mk + c.id] || ""; return { id: c.id, chore: c.chore, details: c.details, who, whoName: nm(who), done, doneBy: done ? nm(who) || "Lindsey" : "" }; }) };
+      items: D.chores.map(c => { const who = whoOf(mk, c.id), done = D.done[mk + c.id] || ""; return { id: c.id, chore: c.chore, details: c.details, who, whoName: nm(who), done, doneBy: done ? nm(who) || "Robin" : "" }; }) };
   }
   let demoCh = null;
   function demoChores(b) {
@@ -685,12 +685,12 @@
         ["AM milking", days, "Morning", 0.5, "Goat milking"], ["Chicken feed/water refill", ["Tuesday", "Thursday", "Saturday"], "Anytime", 0.5, "Animal chores"]];
       let id = 0;
       demoCh = { days, trainings: ["Animal feeding", "Collecting eggs", "Gardening", "Power tools & woodshop", "Goat milking", "Goat milk soap making", "Event help"],
-        volunteers: [{ email: "ana@example.com", name: "Ana Diaz" }, { email: "bo@example.com", name: "Bo Li" }, { email: "lindsey@example.com", name: "Lindsey Huffman", resident: true }],
+        volunteers: [{ email: "ana@example.com", name: "Ana Diaz" }, { email: "bo@example.com", name: "Bo Li" }, { email: "robin@example.com", name: "Robin Example", resident: true }],
         repeats: ["Every week", "1st of the month", "2nd of the month", "3rd of the month", "4th of the month", "Last of the month"],
         slots: std.flatMap(([chore, ds, when, hours, training]) => ds.map(day => ({ id: "S-" + (++id), chore, day, when, hours, training, volunteer: chore === "PM animal chores" && day === "Tuesday" ? "ana@example.com" : "Volunteers", notes: "", next: nextOf(day), sort: sortOf(when) }))),
         coverage: [] };
       days.forEach(day => demoCh.slots.push({ id: "S-k" + day, chore: "Kitchen duty", day, when: "after dinner", hours: 1, training: "", volunteer: "All Play", notes: "", next: nextOf(day), sort: "19:00", residentsOnly: true, repeats: "Every week" }));
-      demoCh.slots.push({ id: "S-m1", chore: "Deep clean the bathrooms", day: "Saturday", when: "Anytime", hours: 2, training: "", volunteer: "lindsey@example.com", notes: "", next: nextOf("Saturday").slice(0, 3), sort: "12:00", residentsOnly: true, repeats: "1st of the month", monthly: true, dayText: "the 1st Saturday of the month" });
+      demoCh.slots.push({ id: "S-m1", chore: "Deep clean the bathrooms", day: "Saturday", when: "Anytime", hours: 2, training: "", volunteer: "robin@example.com", notes: "", next: nextOf("Saturday").slice(0, 3), sort: "12:00", residentsOnly: true, repeats: "1st of the month", monthly: true, dayText: "the 1st Saturday of the month" });
       demoCh.slots.sort((a, c) => (!!a.monthly - !!c.monthly) || days.indexOf(a.day) - days.indexOf(c.day) || a.sort.localeCompare(c.sort));
       demoCh.coverage.push({ id: "C-1", slotId: "S-3", chore: "AM animal chores", date: nextOf("Wednesday")[0], time: "by 10am", by: "", pool: true, status: "Open", coveredBy: "", note: "Brit's away" });
     }
@@ -1225,12 +1225,12 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
       { kind: "partner", key: "partner:plantify:2", title: "Bed prep and cover crops", partner: "Plantify", when: when(8, 11, 14), start: iso(8, 11), location: "Paradise Community Garden", image: "images/squash-tunnel.jpg", hidden: true }
     ]) };
     if (b.action === "adminLog") return { ok: true, total: 6, entries: [
-      { when: "2026-11-17 18:40", who: "Lindsey Huffman", email: "lindsey.j.huffman@gmail.com", calendar: "Public", event: "Room 2: Sarah staying", action: "Deleted", details: "" },
-      { when: "2026-11-17 09:12", who: "Mark Hamiter", email: "mkhamiter@gmail.com", calendar: "Public, Residents", event: "Room 2: Sarah staying", action: "Posted an event (held for review)", details: "Title mentions \"Room\"" },
+      { when: "2026-11-17 18:40", who: "Robin Example", email: "robin@example.com", calendar: "Public", event: "Room 2: Sarah staying", action: "Deleted", details: "" },
+      { when: "2026-11-17 09:12", who: "Lee Example", email: "lee@example.com", calendar: "Public, Residents", event: "Room 2: Sarah staying", action: "Posted an event (held for review)", details: "Title mentions \"Room\"" },
       { when: "2026-11-16 20:05", who: "Brit Pastor", email: "staff@heirloomeastbay.com", calendar: "", event: "This Sunday: the great banquet", action: "Posted a church note", details: "Also sent to Discord" },
-      { when: "2026-11-16 14:30", who: "Lindsey Huffman", email: "lindsey.j.huffman@gmail.com", calendar: "", event: "Pat Lee", action: "Updated a person", details: "Volunteer · Active volunteer · trainings: Animal feeding" },
+      { when: "2026-11-16 14:30", who: "Robin Example", email: "robin@example.com", calendar: "", event: "Pat Lee", action: "Updated a person", details: "Volunteer · Active volunteer · trainings: Animal feeding" },
       { when: "2026-11-16 11:02", who: "Riss Kostelnick", email: "kkostelnick@iliff.edu", calendar: "Public", event: "Goat happy hour", action: "Posted an event (went live)", details: "Posts without review" },
-      { when: "2026-11-15 17:45", who: "Lindsey Huffman", email: "lindsey.j.huffman@gmail.com", calendar: "Public", event: "Plant swap", action: "Approved", details: "" }] };
+      { when: "2026-11-15 17:45", who: "Robin Example", email: "robin@example.com", calendar: "Public", event: "Plant swap", action: "Approved", details: "" }] };
     if (b.action === "adminLibrary") return { ok: true, photos: demoLib };
     if (/^adminLibrary/.test(b.action)) return { ok: true, photos: demoLib };
     if (/^adminPerson|^adminTrainings/.test(b.action)) return demoPeople(b);
@@ -1255,11 +1255,11 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
           sabApp: { submitted: "2026-11-15 10:02", why: "Ten years of youth ministry and I'm running on empty. I'd love a week of quiet with the animals and the hills.", heard: "A Friend", nights: "7", who: "Just me", dates: "January, any week", pastor: "Yes", leader: "I lead a youth nonprofit in Oakland", marginalized: "Yes", more: "", phone: "510-555-0101", count: 1 }, sabStays: [] }),
         base({ email: "marcus@example.com", first: "Marcus", last: "Lee", role: "Volunteer", status: "Contacted", interests: "Monthly Workdays (2 hours/month)", heard: "Website/Google", notes: "Coming to the Dec workday" }),
         base({ email: "priya@example.com", first: "Priya", last: "Shah", role: "Volunteer", status: "New", news: true, interests: "I'm not sure", heard: "Social Media", submitted: d(-1) }),
-        base({ email: "nik@heirloomeastbay.com", first: "Nik", last: "R", role: "Resident", status: "Resident", trusted: true, events: 3, hours: 4, shifts: 4, lastHelped: d(-9), lastText: "Nov 1" }),
+        base({ email: "sam@example.com", first: "Sam", last: "R", role: "Resident", status: "Resident", trusted: true, events: 3, hours: 4, shifts: 4, lastHelped: d(-9), lastText: "Nov 1" }),
         base({ email: "sue@example.com", first: "Sue", last: "Miller", phone: "510-555-0101", events: 2 }) ] };
       demoP.slots = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].flatMap((day, i) => [
         { id: "S-" + i + "a", chore: "AM animal chores", day, start: "07:00", time: "7am–8am", training: "Animal feeding", volunteer: i === 1 ? "ana@example.com" : i === 4 ? session.email : "", reminders: i === 1, since: i === 1 ? d(-80) : d(-200) },
-        { id: "S-" + i + "b", chore: "PM animal chores", day, start: "17:00", time: "5pm–6pm", training: "Animal feeding", volunteer: i === 3 ? "nik@heirloomeastbay.com" : "", reminders: false, since: d(-30) }]);
+        { id: "S-" + i + "b", chore: "PM animal chores", day, start: "17:00", time: "5pm–6pm", training: "Animal feeding", volunteer: i === 3 ? "sam@example.com" : "", reminders: false, since: d(-30) }]);
     }
     const P = demoP, find = e => P.people.find(x => x.email === e);
     const detail = e => {
@@ -1269,7 +1269,7 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
       return JSON.parse(JSON.stringify({ ok: true, me: session.email, person: p, slots: P.slots, statuses: P.statuses, trainings: P.trainings, sabStages: ["Applied", "Contacted", "Interview scheduled", "Background check sent", "Approved", "Not approved", "Not right now"],
         resStages: ["Applied", "Brit reviewing", "One-on-one with Brit", "Interview with residents", "Resident feedback week", "Approved (moving in)", "Waitlist", "Not right now", "Not approved"], resChecklist: ["Visited as a guest", "Background check", "Ministry Safe class", "Liability release & policies signed", "Photo ID copy", "Income confirmed", "Lease signed"], spaces: ["Main house room 1", "Main house room 2", "Main house room 3", "Guest room 4", "Loft", "Alcove"],
         signups: e === "ana@example.com" ? [{ title: "Fence workday", when: "Nov 22", status: "Going", past: false }, { title: "Fall cleanup", when: "Oct 18", status: "Going", past: true }] : [],
-        coverage: e === "ana@example.com" ? [{ chore: "AM animal chores", when: "Nov 3", status: "Covered", asked: true, other: "Nik", past: true }] : [],
+        coverage: e === "ana@example.com" ? [{ chore: "AM animal chores", when: "Nov 3", status: "Covered", asked: true, other: "Sam", past: true }] : [],
         posted: p.events ? [{ title: "Knit & Sip on the Porch", when: "Nov 20", status: "Pending" }] : [] }));
     };
     if (b.action === "adminPersons") return JSON.parse(JSON.stringify({ ok: true, me: session.email, people: P.people, statuses: P.statuses, trainings: P.trainings }));

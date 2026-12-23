@@ -498,6 +498,7 @@
     $("#rsvpTitle").textContent = e.title;
     $("#rsvpForm").hidden = false; $("#rsvpDone").hidden = true; $("#rsvpError").hidden = true;
     $("#rsvpSubmit").disabled = false;
+    $("#rsvpQs").innerHTML = H.qFields(e.questions);
     updateRsvpWhen();
     // In the Squarespace embed the frame is page-tall, so open next to the button
     if (EMBED && fromButton) {
@@ -529,6 +530,8 @@
     const err = msg => { $("#rsvpError").textContent = msg; $("#rsvpError").hidden = false; };
     if (!name) return err("Please add your name."), $("#rsvpName").focus();
     if (!/^\S+@\S+\.\S+$/.test(email)) return err("Please add an email we can send your confirmation to."), $("#rsvpEmail").focus();
+    const q = H.qRead($("#rsvpQs"), x.questions);
+    if (q.missing) return err("Please answer “" + q.ask + "”"), q.missing.focus();
     $("#rsvpError").hidden = true;
     const btn = $("#rsvpSubmit");
     btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Saving…`;
@@ -540,7 +543,7 @@
         r = { ok: true, status: going ? "Going" : "Waitlist", spotsLeft: x.spotsLeft == null ? null : going ? x.spotsLeft - people : x.spotsLeft, demo: true };
       } else {
         const res = await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "rsvp", eventId: x.eventId, date: x.occurrence, name, email, people, note: $("#rsvpNote").value.trim(), website: $("#rsvpWebsite").value }) });
+          body: JSON.stringify({ action: "rsvp", eventId: x.eventId, date: x.occurrence, name, email, people, note: $("#rsvpNote").value.trim(), answers: q.answers, website: $("#rsvpWebsite").value }) });
         r = await res.json();
       }
       if (!r.ok) throw new Error(r.error || "Something went wrong");
