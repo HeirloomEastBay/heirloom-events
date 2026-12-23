@@ -50,7 +50,7 @@
     const picked = new FormData(form).getAll("types");
     $("#channels").innerHTML = channels.map((c, i) =>
       `<label><input type="checkbox" name="types" id="t${i}" value="${esc(c.type)}"${picked.includes(c.type) ? " checked" : ""}>${esc(c.name)}</label>`).join("");
-    $("#discordStep").hidden = !channels.length || !$("#cal-public").checked;
+    $("#discordStep").hidden = CALMODE || !channels.length || !$("#cal-public").checked;
   }
   function syncDiscord() {
     const yes = $("#d-yes").checked;
@@ -605,6 +605,7 @@
   function showDone(r, v) {
     if (ADMIN) {
       const where = CALMODE ? (ADMIN.cal === "residents" ? "residents' calendar" : "calendar and website") : "calendar";
+      if (r.moved) return doneCard("Moved!", r.message, `<p class="hint"><a href="${esc("submit.html?admin=1&cal=" + r.moved + "&eid=" + encodeURIComponent(r.eventId) + "&start=" + encodeURIComponent(r.start))}">Make more changes</a></p>`);
       const msg = r.status === "pending" ? `"${v.title}" is saved. It's still waiting for review, so it isn't on the calendar yet.`
         : CALMODE && r.changes && !r.changes.length ? `Nothing needed changing on "${v.title}".`
         : `Your changes to "${v.title}" are on the ${where}.` + (ADMIN.kind === "form" && payloadNotified ? " We emailed the person who submitted it." : "");
@@ -817,6 +818,7 @@
       if (CALMODE) setupCalendarMode(original);
       prefill(original);
       if (CALMODE) {
+        calBoxes();
         $("#email").readOnly = false;
         if (!original.imageCustom) { $("#keepPhoto").hidden = true; $("#m-auto").checked = true; setPanel("auto"); update(); }
       }
@@ -827,9 +829,22 @@
     } catch (err) { fail(err.message || "Please try again from the Admin page."); }
   }
 
+  let calBoxes = null;
   function setupCalendarMode(e) {
-    const sets = form.querySelectorAll("fieldset");
-    [5, 6].forEach(i => hideField(sets[i]));            // Which calendar? · About you
+    // Sections are found by what's in them, not by position (they've been reordered before)
+    const step = id => $("#" + id).closest("fieldset");
+    hideField($("#aboutStep"));
+    // Which calendar? It's on one or the other; picking the other one moves it when you save
+    const cals = [$("#cal-public"), $("#cal-private")], hint = document.createElement("p");
+    hint.className = "hint"; hint.id = "calMoveHint";
+    $("[data-f=calendars]").appendChild(hint);
+    const now = ADMIN.cal === "residents" ? "private" : "public";
+    const say = () => { const c = cals.filter(x => x.checked)[0]; hint.textContent = e.recurring ? "This one repeats, so to change its calendar, open it in Google Calendar, pick the other calendar there, and save."
+      : !c || c.value === now ? "Tick the other one to move it there." : c.value === "public" ? "When you save, it moves to the public calendar, where anyone can see it." : "When you save, it moves to the residents' calendar and comes off the website. Its website photo, cost and link don't go with it."; };
+    // Filling in the form can touch these boxes, so this runs once that's done
+    calBoxes = () => { cals.forEach(c => { c.checked = c.value === now; c.disabled = !!e.recurring; }); say(); };
+    cals.forEach(c => { c.addEventListener("change", () => { cals.forEach(x => { x.checked = c.checked ? x === c : x !== c; }); say(); update(); }); });
+    say();
     hideField($("#discordStep")); hideField($("#volBox"));
     hideField($("#repeat").closest(".field")); hideField($("#untilField"));
     // Built-in RSVPs work for public events added in Google Calendar too (sign-up emails go to you)
@@ -841,10 +856,10 @@
       const note = document.createElement("p");
       note.className = "edit-note";
       note.textContent = "This one repeats in Google Calendar. To change its time or which dates it's on, edit it there. Changes to the name, place, description and image apply to every date.";
-      sets[1].appendChild(note);
+      step("date").appendChild(note);
     }
     if (ADMIN.cal === "residents") {
-      hideField(sets[3]);                                // the residents' calendar has no website image
+      hideField($("#imageStep"));                         // the residents' calendar has no website image
       hideField($("[data-f=cost]")); hideField($("#r-none").closest(".field"));
       document.querySelectorAll("[data-rsvp]").forEach(p => p.hidden = true);
       hideField($("#details").closest(".field")); hideField($("#host").closest(".field")); hideField($("#hostNameField"));

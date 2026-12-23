@@ -91,7 +91,7 @@
       if (!/^\S+@\S+\.\S+$/.test(email)) return bad("Please add an email we can send your confirmation to.", "rEmail");
       const b = $("#rGo"), was = b.textContent; err = ""; $("#rErr").hidden = true; b.disabled = true; b.innerHTML = `<span class="spinner"></span> Saving…`;
       try {
-        const r = await (await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "rsvp", eventId: E.eventId, date: when.occurrence, name, email, people, note: $("#rNote").value.trim(), website: $("#rWeb").value }) })).json();
+        const r = await (await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "rsvp", eventId: when.eventId || E.eventId, date: when.occurrence, name, email, people, note: $("#rNote").value.trim(), website: $("#rWeb").value }) })).json();
         if (!r.ok) throw new Error(r.error || "Something went wrong");
         const wait = r.status === "Waitlist"; when.spotsLeft = r.spotsLeft;
         done = `<div role="status" tabindex="-1" id="rOk"><h2 id="rH">${wait ? "You're on the waitlist" : r.updated ? "RSVP updated" : "You're on the list!"}</h2><p>${wait ? "It's full right now. If a spot opens up, you'll move in automatically and we'll email you." : `See you ${esc(long(D(when.start), { weekday: "long", month: "long", day: "numeric" }))}! We sent a confirmation to ${esc(email)}. It has a link to cancel if plans change.`}</p></div>`;
@@ -113,7 +113,7 @@
   function fromFeed(list, k) {
     const all = (list || []).filter(e => e.ref === k || String(e.id).split("_")[0] === k); if (!all.length) return null;
     const up = all.filter(e => +endOf(e) >= Date.now()), use = up.length ? up : all.slice(-1), e = use[0];
-    return Object.assign({}, e, { key: k, dates: use.map(x => ({ start: x.start, end: x.end, allDay: x.allDay, occurrence: x.occurrence || H.dayKey(D(x.start)), spotsLeft: x.spotsLeft, note: x.note, location: x.location, address: x.address, image: x.image, changed: x.changed })) });
+    return Object.assign({}, e, { key: k, dates: use.map(x => ({ start: x.start, end: x.end, allDay: x.allDay, occurrence: x.occurrence || H.dayKey(D(x.start)), spotsLeft: x.spotsLeft, note: x.note, location: x.location, address: x.address, image: x.image, changed: x.changed, eventId: x.eventId })) });
   }
   async function current() {
     if (!C.API_URL) { const s = H.sampleEvents().map(e => Object.assign({}, e, { start: e.start.toISOString(), end: e.end && e.end.toISOString() })); return fromFeed(s, key) || fromFeed(s, String(s.find(e => e.title === "Painting in the Farmhouse").id)); }

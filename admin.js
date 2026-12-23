@@ -193,8 +193,8 @@
       if (i.customImage) chips.push(`<span class="status">Our image</span>`);
     } else {
       chips.push(`<span class="status src">Added in Google Calendar</span>`);
-      if (i.held) chips.push(`<span class="status pending">Hidden from the website: looks like a guest stay</span>`);
-      if (i.roomShown) chips.push(`<span class="status">Shown on the website, even with a room number</span>`);
+      if (i.held) chips.push(`<span class="status pending">Hidden from the website: looks ${i.why === "internal" ? "internal" : "like a guest stay"}</span>`);
+      if (i.roomShown) chips.push(`<span class="status">An admin said it's fine on the website</span>`);
       if (i.hostName) chips.push(`<span class="status">Hosted by ${esc(i.hostName === "Community member" ? "a community member" : i.hostName)}</span>`);
     }
     if (i.recurring || i.more) chips.push(`<span class="status">${esc(i.repeatText || "Repeats")}${i.more ? ` · ${i.more} more date${i.more > 1 ? "s" : ""}` : ""}</span>`);
@@ -211,6 +211,7 @@
       else acts.push(`<span class="hint" style="margin:0;font-size:13.5px">Copied here from ${esc(i.partner)} automatically.</span>`);
     } else {
       if (i.stay) acts.push(`<button class="btn btn-primary btn-sm" data-act="makestay">Make it a guest stay</button>`);
+      if (i.held && i.why === "internal" && !i.recurring) acts.push(`<button class="btn btn-primary btn-sm" data-act="tores">Move to residents' calendar</button>`);
       if (i.held) acts.push(`<button class="btn btn-outline btn-sm" data-act="roomshow">Show on website</button>`);
       if (i.roomShown) acts.push(`<button class="btn btn-outline btn-sm" data-act="roomhide">Hide from website</button>`);
       if (!past) acts.push(`<a class="btn btn-forest btn-sm" href="${editHref(which, i)}">Edit</a>`);
@@ -308,8 +309,13 @@
         { action: "adminDeleteCal", cal: which, eventId: i.eventId, start: i.start, scope: b.dataset.scope }, `Deleted “${i.title}”${b.dataset.scope === "one" && i.recurring ? " on " + day : ""}.`));
     }
     if (kind === "makestay") return makeStay(i);
+    if (kind === "tores") {
+      openDlg(`<h2>Move “${esc(i.title)}”?</h2><p>It goes on the residents' calendar and comes off the public one. Nobody gets an email.</p>
+        <div class="btns"><button class="btn btn-outline btn-sm" onclick="this.closest('dialog').close()">Never mind</button><button class="btn btn-primary btn-sm" id="go">Move it</button></div>`);
+      $("#go").onclick = e => run(e.currentTarget, { action: "adminToResidents", eventId: i.eventId, start: i.start }, "");
+    }
     if (kind === "roomshow") {
-      openDlg(`<h2>Show “${esc(i.title)}” on the website?</h2><p>Anyone will be able to see it. If it's a guest staying over, choose <b>Make it a guest stay</b> instead.</p>
+      openDlg(`<h2>Show “${esc(i.title)}” on the website?</h2><p>Anyone will be able to see it. ${i.why === "internal" ? "If it's just for us, choose <b>Move to residents' calendar</b> instead." : "If it's a guest staying over, choose <b>Make it a guest stay</b> instead."}</p>
         <div class="btns"><button class="btn btn-outline btn-sm" onclick="this.closest('dialog').close()">Keep it hidden</button><button class="btn btn-primary btn-sm" id="go">Show it</button></div>`);
       $("#go").onclick = e => run(e.currentTarget, { action: "adminRoomShow", key: i.key, title: i.title, show: true }, `“${i.title}” is on the website.`);
     }
@@ -1189,7 +1195,7 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
      Preview mode (no backend): sample data so the page can be tried
      ============================================================ */
   const demoLib = (C.PRESETS || []).map((p, n) => ({ row: n + 2, label: p.label, keywords: p.keywords, raw: p.image, image: p.image, gallery: true, fallback: (C.FALLBACKS || []).includes(p.image), used: n % 3 }));
-  let demoRoom = "held";
+  let demoRoom = "held", demoInt = true;
   async function demo(b) {
     await new Promise(r => setTimeout(r, 350));
     const iso = (n, h) => { const d = new Date(Date.now() + n * 86400000); d.setHours(h, 0, 0, 0); return d.toISOString(); };
@@ -1203,10 +1209,11 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
       { kind: "form", id: "EV-0", title: "Fall Harvest Potluck", when: when(-12, 17, 20), start: iso(-12, 17), status: "Published", poster: "Sue", calendars: "Public", location: "The big lawn", image: "images/tomatoes.jpg" }
     ] };
     if (b.action === "adminMakeStay") { if (!b.rooms.length) return { ok: false, error: "Pick at least one room" }; demoRoom = "stay"; return { ok: true, message: `“Rooms ${b.rooms.join(" & ")}: ${b.guest}” is booked. It's on the residents' calendar and off the public one.` }; }
+    if (b.action === "adminToResidents") { demoInt = false; return { ok: true, message: "“Grant report due” is on the residents' calendar and off the public one." }; }
     if (b.action === "adminRoomShow") { demoRoom = b.show ? "shown" : "held"; return { ok: true }; }
     if (b.action === "adminList") return { ok: true, guestRooms: ["1", "2", "3", "4"].map(r => ({ room: r, occupied: r === "4" })), items: (demoRoom === "stay" ? [] : [
       { kind: "calendar", eventId: "rm1", key: "cal:public:rm1", title: "Rooms 1 & 2: Taylor family", when: when(2, 0, 1).replace(/, [^,]*$/, "") + " (all day)", start: iso(2, 0), location: "", image: "images/farmhouse.jpg", held: demoRoom === "held", roomShown: demoRoom === "shown",
-        stay: { rooms: ["1", "2"], guest: "Taylor family", purpose: "", checkin: iso(2, 12).slice(0, 10), checkout: iso(5, 12).slice(0, 10), sabbath: false } }]).concat([
+        stay: { rooms: ["1", "2"], guest: "Taylor family", purpose: "", checkin: iso(2, 12).slice(0, 10), checkout: iso(5, 12).slice(0, 10), sabbath: false } }]).concat(demoInt ? [{ kind: "calendar", eventId: "in1", key: "cal:public:in1", title: "Grant report due", when: when(3, 9, 10), start: iso(3, 9), location: "", image: "", held: true, why: "internal" }] : []).concat([
       { kind: "calendar", eventId: "g1", key: "cal:public:g1", title: "Happy Hour with the Goats", when: when(1, 16, 18), start: iso(1, 16), location: "Goat pen", recurring: true, more: 7, image: "images/goats.jpg" },
       { kind: "form", id: "EV-2", title: "Knit & Sip on the Porch", when: when(3, 18, 20), start: iso(3, 18), status: "Pending", poster: "Sue Miller", email: "sue@example.com", calendars: "Public", location: "Farmhouse", image: "images/farmhouse.jpg" },
       { kind: "form", id: "EV-3", title: "Play Night", when: when(4, 19, 21), start: iso(4, 19), status: "Published", poster: "Pat Doe", calendars: "Public, Residents", location: "Autoshop", image: "images/farmhouse-lawn.jpg", rsvp: true, going: 6, spots: 12, recurring: true, repeatText: "Monthly, first Friday" },

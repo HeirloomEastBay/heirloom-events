@@ -346,6 +346,12 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 93 (Dec 23) · One page per repeating event, and a check for internal events
+- Repeating events in Google Calendar with the same name (Supper Church is four: 1st to 4th Sundays) share one event page with every date.
+- Events typed straight into the public Google Calendar that sound internal (due, deadline, grant, reminder…) stay off the website until an admin answers under Admin → Public calendar → **Waiting for review**: **Move to residents' calendar** or **Show on website**. Change the words on the Settings tab: "Hold events added in the public Google Calendar whose name mentions" (run `setup` once to add that row, or type it in).
+- **Edit** on an event added in Google Calendar now shows which calendar it's on and can move it to the other one (not repeating ones). Also fixed: that screen was hiding the wrong sections.
+- Round 92: emails the owner address before the GitHub key runs out.
+
 ### Round 91 (Dec 23) · Event pages and QR codes
 - Every event has its own page: **event.html?id=…** (event.js, event.css). Older `?event=` and `?rsvp=` links, and QR codes already printed, forward to it. The Squarespace embed isn't affected.
 - With a GitHub key in Script Properties (`GITHUB_TOKEN`), the 10-minute timer also writes a page per public event to the **e/** folder, so texted links show that event's photo and title. Don't edit or delete the e/ folder by hand. The "Event pages" tab keeps track. Run `testEventPages` to check it.
