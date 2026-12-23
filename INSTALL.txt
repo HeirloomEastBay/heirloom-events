@@ -1,0 +1,4 @@
+Heirloom Events, round 95: "Booking a guest room? Go here" on the event form
+Includes round 94 (calendar labels in Admin), so you can skip that folder.
+GitHub: Add file > Upload files. Drag in all four: submit.html, submit.js, admin.html, admin.js. Commit. Apps Script doesn't change.
+TO UNDO: upload the same four files from heirloom-events_93-calendar-check/1-github.

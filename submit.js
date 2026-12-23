@@ -936,6 +936,7 @@
     const who = ME.name || SESSION.email;
     $("#postingAs").innerHTML = `Posting as <b>${esc(who)}</b>${ME.name ? ` · ${esc(SESSION.email)}` : ""} · <a href="profile.html">Not you?</a>`;
     $("#postingAs").hidden = false;
+    $("#roomLink").hidden = !INSIDER; // only residents and admins can book rooms
     // About you → just an optional note for the team
     ["#whoRow", "#phoneField"].forEach(k => { const el = $(k); if (el) el.hidden = true; });
     const pn = $("#aboutStep .private-note"); if (pn) pn.hidden = true;

@@ -307,6 +307,9 @@
   .ch-act { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 16px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); text-decoration: none; color: inherit; border: 2px solid transparent; }
   .ch-act:hover { border-color: var(--forest); }
   .ch-act span { grid-row: 1 / span 2; font-size: 28px; } .ch-act b { font-size: 17px; color: var(--forest-deep); } .ch-act small { color: var(--ink-soft); font-size: 14px; }
+  /* Which calendar an event is on */
+  .status.on-cal { background: var(--forest-fill); color: #fff; border-color: transparent; }
+  .status.on-cal.res { background: #6b4fa0; }
 </style>
 </head>
 <body>
@@ -362,6 +365,6 @@
 <script src="stays.js?v=20261222b"></script>
 <script src="dates.js?v=20261203b"></script>
 <script src="welcome.js?v=20261203b"></script>
-<script src="admin.js?v=20261223a"></script>
+<script src="admin.js?v=20261223b"></script>
 </body>
 </html>

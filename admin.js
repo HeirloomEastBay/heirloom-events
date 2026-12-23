@@ -185,7 +185,6 @@
       chips.push(`<span class="status src">From the form · ${esc(i.poster || i.email || "someone")}</span>`);
       if (/^(Pending|Approved)$/.test(i.status)) chips.push(`<span class="status pending">Waiting for review</span>`);
       else if (i.changesPending) chips.push(`<span class="status pending">Changes waiting for review</span>`);
-      if (/public/i.test(i.calendars) && /resident/i.test(i.calendars)) chips.push(`<span class="status">Also on the ${which === "public" ? "residents'" : "public"} calendar</span>`);
       if (i.rsvp) chips.push(`<span class="status">${i.going} going${i.spots ? " of " + i.spots : ""}</span>`);
     } else if (i.kind === "partner") {
       chips.push(`<span class="status partner">Imported from ${esc(i.partner)}</span>`);
@@ -198,6 +197,10 @@
       if (i.hostName) chips.push(`<span class="status">Hosted by ${esc(i.hostName === "Community member" ? "a community member" : i.hostName)}</span>`);
     }
     if (i.recurring || i.more) chips.push(`<span class="status">${esc(i.repeatText || "Repeats")}${i.more ? ` · ${i.more} more date${i.more > 1 ? "s" : ""}` : ""}</span>`);
+
+    // Which calendar it's on, first on every row (the tab and heading scroll out of sight)
+    const both = i.kind === "form" && /public/i.test(i.calendars) && /resident/i.test(i.calendars), onRes = which === "residents";
+    chips.unshift(both ? `<span class="status on-cal">Public calendar</span><span class="status on-cal res">Residents' calendar</span>` : `<span class="status on-cal${onRes ? " res" : ""}">${onRes ? "Residents' calendar" : "Public calendar"}</span>`);
 
     const acts = [];
     if (i.kind === "form") {
