@@ -242,7 +242,7 @@
       <label class="lbl" for="msP">Who they are / why <span class="opt">(optional, shows in parentheses)</span></label><input id="msP" style="width:100%;min-height:44px;padding:8px 12px;border:1px solid #a9a896;border-radius:9px;margin:4px 0 12px" maxlength="80" value="${esc(s.purpose)}" autocomplete="off">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px"><div><label class="lbl" for="msI">Check-in</label><input id="msI" type="date" style="width:100%;min-height:44px;padding:8px 10px;border:1px solid #a9a896;border-radius:9px;margin-top:4px" value="${esc(s.checkin)}"></div><div><label class="lbl" for="msO">Check-out</label><input id="msO" type="date" style="width:100%;min-height:44px;padding:8px 10px;border:1px solid #a9a896;border-radius:9px;margin-top:4px" value="${esc(s.checkout)}"></div></div>
       <label class="chk" style="display:flex;gap:8px;align-items:center;margin:14px 0 4px"><input type="checkbox" id="msS"${s.sabbath ? " checked" : ""}> 🌿 This is a Sabbath 365 stay <span class="opt">(counts toward the year's nights)</span></label>
-      <p class="hint">Room missing? Add its number to “Guest rooms” on the Sheet's Settings tab first.</p>
+      <p class="hint">Room missing, or taken by someone who's moving? Fix that on the <a href="stays.html">Guest rooms page</a> first.</p>
       <div class="btns"><button type="button" class="btn btn-outline btn-sm" id="msX">Never mind</button><button class="btn btn-primary btn-sm" id="msGo">Book it</button></div></form>`);
     $("#msX").onclick = () => dlg.close();
     $("#msF").onsubmit = e => { e.preventDefault();

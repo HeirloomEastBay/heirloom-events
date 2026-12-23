@@ -46,10 +46,7 @@
      Phones: the phone's own share sheet. Elsewhere (computers, or inside the website's frame where
      that's blocked): a small panel with Copy link, Email, Text and Facebook. The link opens that event. */
   function shareUrl(e) {
-    const u = new URL("index.html", location.href);
-    u.search = ""; u.hash = "";
-    u.searchParams.set("event", e.ref || String(e.id).split("_")[0]);
-    return u.toString();
+    return H.eventUrl(e); // its own page
   }
   async function shareEvent(e, btn) {
     const url = shareUrl(e), when = H.fmt(e.start, { weekday: "short", month: "short", day: "numeric" }) + (e.allDay ? "" : ", " + H.fmtTimeRange(e.start, e.end, e.allDay));
@@ -299,7 +296,7 @@
           ${link ? `<a class="btn ${e.rsvp && !past ? "btn-outline" : "btn-primary"} btn-sm" href="${esc(link)}" target="_blank" rel="noopener">${esc(H.buttonLabel(e.linkLabel))} ${ICON.arrow}</a>` : ""}
           ${past ? "" : `<a class="btn btn-outline btn-sm" href="${esc(H.addToGoogleLink(e))}" target="_blank" rel="noopener">${ICON.plus} Add to calendar</a>`}
           <a class="btn btn-ghost btn-sm" href="${esc(H.directionsLink(e))}" target="_blank" rel="noopener">${ICON.pin} Directions</a>
-          ${past || e.residents ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-share="${esc(e.id)}">${ICON.share} Share</button>`}
+          ${past ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-share="${esc(e.id)}">${ICON.share} Share</button>`}
         </div>
       </div>
     </article>`;
@@ -594,7 +591,10 @@
       ${link ? `<a class="btn ${e.rsvp ? "btn-outline" : "btn-primary"}" href="${esc(link)}" target="_blank" rel="noopener">${esc(H.buttonLabel(e.linkLabel))} ${ICON.arrow}</a>` : ""}
       <a class="btn btn-outline" href="${esc(H.addToGoogleLink(e))}" target="_blank" rel="noopener">${ICON.plus} Add to calendar</a>
       <a class="btn btn-ghost" href="${esc(H.directionsLink(e))}" target="_blank" rel="noopener">${ICON.pin} Directions</a>
-      ${e.residents ? "" : `<button type="button" class="btn btn-ghost" id="popShareBtn">${ICON.share} Share</button>`}`;
+      <button type="button" class="btn btn-ghost" id="popShareBtn">${ICON.share} Share</button>
+      ${EMBED ? "" : `<button type="button" class="btn btn-ghost" id="popQr">QR code</button>`}
+      <a class="btn btn-ghost" href="${esc(shareUrl(e))}" target="_blank" rel="noopener">Event page ${ICON.arrow}</a>`;
+    if ($("#popQr")) $("#popQr").onclick = () => window.HLQr && HLQr.open({ url: shareUrl(e), title: e.title }).catch(x => alert(x.message));
     if ($("#popShareBtn")) $("#popShareBtn").onclick = ev => shareEvent(e, ev.currentTarget);
     if ($("#popRsvp")) $("#popRsvp").onclick = () => { closePop(); openRsvp(e, fromButton); };
     // Flyer + social images (flyer.js)

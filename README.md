@@ -346,6 +346,21 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
 
+### Round 91 (Dec 23) · Event pages and QR codes
+- Every event has its own page: **event.html?id=…** (event.js, event.css). Older `?event=` and `?rsvp=` links, and QR codes already printed, forward to it. The Squarespace embed isn't affected.
+- With a GitHub key in Script Properties (`GITHUB_TOKEN`), the 10-minute timer also writes a page per public event to the **e/** folder, so texted links show that event's photo and title. Don't edit or delete the e/ folder by hand. The "Event pages" tab keeps track. Run `testEventPages` to check it.
+- Only events on the public calendar get a page: never residents' events, guest stays, "Room #" events waiting for review, or RSVP names.
+- **QR code** button on each event page and in the calendar popup: SVG or PNG (qr.js).
+- If the key expires, links go on working and admins see a note on Home.
+
+### Round 90 (Dec 22) · Faster loading
+- The Settings tab is read once per request. The event form's choices and the public church page are kept ready, like the calendar, and rebuilt when something behind them changes.
+
+### Round 89 (Dec 22) · Add and remove guest rooms
+- Guest rooms → **Manage rooms** (admins): add a room number, take one off, or mark that a resident lives there. Saved in "Guest rooms" on the Settings tab. A room that's booked or occupied can't come off; past stays are always kept.
+- Tapping a stay now has **Change room**, which moves it and keeps everything else the same.
+- Code.gs only needs pasting + New version (no setup).
+
 ### Round 88 (Dec 22) · Room safeguard, and "Make it a guest stay"
 - Anything typed straight into the **public** Google Calendar with a room number in its name ("Rooms 1-3: Sam & family") stays off the website, Home and the Squarespace embed. Admins see it under Admin → Public calendar → **Waiting for review**, and as an alert on Home.
 - **Make it a guest stay** books the room (Guest stays tab), puts it on the residents' calendar, then takes it off the public one. It checks for double-booking first, and a backup copy goes on the Admin log tab.

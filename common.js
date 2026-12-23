@@ -185,6 +185,9 @@
   // No prices on the calendar (Brit): show "Free" and wording without amounts; anything with a $ or a number stays off
   const publicCost = c => { c = String(c || "").trim(); return !c || /\$|\d|£|€/.test(c) ? "" : c; };
   // "Get tickets" is now "More info" everywhere
+  // An event's own page: its made-ahead page (e/name/) if there is one, or the general one
+  const ROOT = document.baseURI.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  const eventUrl = e => ROOT + (/^e\/[a-z0-9-]+\/$/.test(e.page || "") ? e.page : "event.html?id=" + encodeURIComponent(e.ref || String(e.id).split("_")[0]));
   const buttonLabel = l => !l || /^get tickets$/i.test(String(l).trim()) ? "More info" : l;
-  window.HL = { parts, zoned, dayKey, fmt, fmtTimeRange, matchImage, addToGoogleLink, directionsLink, sanitize, subscribeLink, icsLink, sampleEvents, pad, publicCost, buttonLabel };
+  window.HL = { parts, zoned, dayKey, fmt, fmtTimeRange, matchImage, addToGoogleLink, directionsLink, sanitize, subscribeLink, icsLink, sampleEvents, pad, publicCost, buttonLabel, eventUrl };
 })();

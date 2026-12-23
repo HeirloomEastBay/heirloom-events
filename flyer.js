@@ -160,7 +160,7 @@
     const base = location.origin + location.pathname.replace(/[^/]*$/, "");
     const plain = base.replace(/^https?:\/\//, "").replace(/\/$/, "");
     const id = e.ref || String(e.id || "").split("_")[0];
-    const url = e.rsvp && e.eventId ? base + "?rsvp=" + encodeURIComponent(e.eventId) : id ? base + "?event=" + encodeURIComponent(id) : base;
+    const url = H.eventUrl && id ? H.eventUrl(e) : e.rsvp && e.eventId ? base + "?rsvp=" + encodeURIComponent(e.eventId) : id ? base + "?event=" + encodeURIComponent(id) : base;
     const kicker = e.source === "community" ? "Hosted by " + (e.hostName || "a community member")
       : e.partnerName ? "With " + e.partnerName : "Heirloom Activities";
     const when = H.fmt(e.start, { weekday: "long", month: "long", day: "numeric" }) + " · " + H.fmtTimeRange(e.start, e.end, e.allDay);

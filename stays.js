@@ -119,7 +119,7 @@
       ${reqs.length ? `<section class="st-reqs" aria-label="Sabbath 365 requests"><h3>Sabbath 365 requests · waiting for you</h3>${reqs.map(s => `<div class="st-req">
           <div><b>🌿 ${esc(s.guest)}</b><span>${esc(short(s.checkin))} → ${esc(short(s.checkout))} · ${esc(nightsTxt(s))}${s.guests ? " · " + s.guests + " " + (s.guests == 1 ? "person" : "people") : ""}</span>${s.notes ? `<span class="st-rnote">${esc(s.notes)}</span>` : ""}</div>
           <div class="st-reqb"><button type="button" class="dd-link" data-decline="${esc(s.id)}">Decline</button><button type="button" class="btn btn-forest btn-sm" data-confirm="${esc(s.id)}">Confirm…</button></div></div>`).join("")}</section>` : ""}
-      <section class="st-tonight" aria-label="Tonight"><h3>Tonight · ${esc(fmt(today, { weekday: "long", month: "long", day: "numeric" }))}</h3><div class="st-rooms">${tonight}</div></section>
+      <section class="st-tonight" aria-label="Tonight"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Tonight · ${esc(fmt(today, { weekday: "long", month: "long", day: "numeric" }))}</h3>${D.admin ? `<button type="button" class="btn btn-outline btn-sm" id="stManage">Manage rooms</button>` : ""}</div><div class="st-rooms">${tonight}</div></section>
       <section class="st-tl">
         <div class="st-bar-top">
           <div class="st-nav"><button type="button" class="st-arrow" data-move="-1" aria-label="Earlier">‹</button><button type="button" class="btn btn-outline btn-sm" data-move="0">Today</button><button type="button" class="st-arrow" data-move="1" aria-label="Later">›</button>
@@ -140,6 +140,7 @@
           : `<p class="st-empty">${q ? "No stays match that." : view === "up" ? "No upcoming stays." : view === "past" ? "No past stays yet." : "Nothing cancelled."}</p>`}
       </section>`;
     root.querySelectorAll("[data-occ]").forEach(b => b.onclick = () => occupy(b.dataset.occ));
+    const mr = root.querySelector("#stManage"); if (mr) mr.onclick = () => manageRooms();
     const oc = root.querySelector("#stOcc"); if (oc) oc.onclick = () => occupy("");
     root.querySelectorAll("[data-move]").forEach(b => b.onclick = () => { const m = +b.dataset.move; start = m ? add(start, m * Math.round(SPAN() / 2)) : add(D.today, -2); draw(); });
     root.querySelectorAll("[data-new]").forEach(b => b.onclick = () => form(null, b.dataset.new, b.dataset.day));
@@ -170,8 +171,9 @@
         ${!live(s) ? `<dt>Status</dt><dd>${esc(s.status)}</dd>` : ""}
         ${s.bookedBy ? `<dt>Booked by</dt><dd>${esc(s.bookedBy)}${s.source === "Google Calendar" ? " (in Google Calendar)" : ""}</dd>` : ""}
       </dl>
-      <div class="dd-btns">${s.canEdit && live(s) ? `<button class="dd-link" id="stCancel">Cancel this stay</button><button class="btn btn-forest btn-sm" id="stEdit">Edit</button>` : `<span class="st-hint" style="margin-right:auto">${live(s) ? "Only the person who booked it, or an admin, can change it." : ""}</span>`}<button class="btn btn-outline btn-sm" data-close>Close</button></div>`);
+      <div class="dd-btns">${s.canEdit && live(s) ? `<button class="dd-link" id="stCancel">Cancel this stay</button><button class="btn btn-outline btn-sm" id="stMove">Change room</button><button class="btn btn-forest btn-sm" id="stEdit">Edit</button>` : `<span class="st-hint" style="margin-right:auto">${live(s) ? "Only the person who booked it, or an admin, can change it." : ""}</span>`}<button class="btn btn-outline btn-sm" data-close>Close</button></div>`);
     const e = box.querySelector("#stEdit"); if (e) e.onclick = () => form(s);
+    const mv = box.querySelector("#stMove"); if (mv) mv.onclick = () => moveRoom(s);
     const c = box.querySelector("#stCancel"); if (c) c.onclick = () => {
       const b2 = openDlg(`<h2>Cancel ${esc(s.status === "Blocked" ? "this block" : s.guest + "'s stay")}?</h2><p>${esc(roomsTxt(s.rooms))}, ${esc(short(s.checkin))} → ${esc(short(s.checkout))}. It comes off the residents' calendar. It stays in the Sheet under Cancelled.</p>
         <div class="dd-btns"><button class="btn btn-outline btn-sm" id="stNo">Keep it</button><button class="btn btn-primary btn-sm" id="stYes">Cancel the stay</button></div>`);
@@ -262,6 +264,45 @@
     };
   }
 
+  /* ---------- Move a stay to another room (everything else about it stays the same) ---------- */
+  function moveRoom(s) {
+    const nights = nightsOf(s), taken = r => isOcc(r) && !s.rooms.includes(r) ? "occupied" : ((D.stays.find(x => x.id !== s.id && live(x) && x.rooms.includes(r) && nightsOf(x).some(n => nights.includes(n))) || {}).guest);
+    const box = openDlg(`<h2>Change room</h2><p>${esc(s.status === "Blocked" ? "Blocked" : s.guest)}, ${esc(short(s.checkin))} → ${esc(short(s.checkout))}. Now in ${esc(roomsTxt(s.rooms))}.</p>
+      <div class="st-form">${D.rooms.map(r => { const t = taken(r); return `<label class="dd-chk"><input type="checkbox" name="mv" value="${esc(r)}"${s.rooms.includes(r) ? " checked" : ""}${t !== undefined ? " disabled" : ""}> Room ${esc(r)}${t !== undefined ? ` <span class="opt">(${esc(t || "taken")})</span>` : ""}</label>`; }).join("")}</div>
+      ${D.admin ? `<p class="st-hint">Room not here? Add it under Manage rooms first.</p>` : ""}
+      <div class="dd-btns"><button class="btn btn-outline btn-sm" id="mvNo">Never mind</button><button class="btn btn-forest btn-sm" id="mvGo">Save</button></div>`);
+    box.querySelector("#mvNo").onclick = () => details(s);
+    box.querySelector("#mvGo").onclick = async ev => {
+      const b = ev.currentTarget, rooms = [...box.querySelectorAll('[name="mv"]:checked')].map(i => i.value);
+      if (!rooms.length) return errMsg(box, new Error("Pick at least one room"));
+      b.disabled = true; b.innerHTML = `<span class="spinner"></span> Saving…`;
+      try {
+        D = await call({ action: "staySave", id: s.id, rooms, blocked: s.status === "Blocked", guest: s.guest, purpose: s.purpose, checkin: s.checkin, checkout: s.checkout, arriving: s.arriving, leaving: s.leaving,
+          guests: s.guests, host: s.host, email: s.email, phone: s.phone, notes: s.notes, sabbath: !!s.sabbath, notifyGuest: false });
+        keep(D); dlg.close(); draw(D.message);
+      } catch (err) { b.disabled = false; b.textContent = "Save"; errMsg(box, err); }
+    };
+  }
+
+  /* ---------- Manage rooms (admins): add a room, take one off, or mark that a resident lives there ---------- */
+  function manageRooms(msg) {
+    const box = openDlg(`<h2>Manage rooms</h2><p class="st-hint" style="margin:-4px 0 4px">Rooms on this list can be booked. Past stays are always kept.</p>${msg ? `<p class="st-msg" role="status">${esc(msg)}</p>` : ""}
+      ${D.rooms.map(r => `<div style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)"><span style="flex:1 1 150px"><b>Room ${esc(r)}</b> · ${isOcc(r) ? (occ(r) ? esc(occ(r)) + " lives here" : "a resident lives here") : "open to guests"}</span>
+        <button type="button" class="dd-link" data-lives="${esc(r)}">${isOcc(r) ? "Change" : "A resident lives here"}</button><button type="button" class="dd-link" data-rmroom="${esc(r)}" aria-label="Take Room ${esc(r)} off the list">Take off</button></div>`).join("")}
+      <form id="mrF" class="st-form" novalidate style="margin-top:14px"><label class="dd-f">Add a room number<input name="room" inputmode="numeric" maxlength="3" placeholder="6" autocomplete="off"></label></form>
+      <div class="dd-btns"><button class="btn btn-outline btn-sm" data-close>Done</button><button class="btn btn-forest btn-sm" id="mrAdd">Add room</button></div>`);
+    const go = async (b, body) => {
+      const label = b.innerHTML; b.disabled = true; b.innerHTML = `<span class="spinner"></span>`;
+      try { D = await call(Object.assign({ action: "stayRooms" }, body)); keep(D); draw(); manageRooms(D.message); }
+      catch (err) { b.disabled = false; b.innerHTML = label; errMsg(box, err); }
+    };
+    const add1 = () => { const v = box.querySelector('[name="room"]').value.trim(); if (!v) return errMsg(box, new Error("Type a room number first")); go(box.querySelector("#mrAdd"), { op: "add", room: v }); };
+    box.querySelector("#mrAdd").onclick = add1;
+    box.querySelector("#mrF").onsubmit = e => { e.preventDefault(); add1(); };
+    box.querySelectorAll("[data-lives]").forEach(b => b.onclick = () => occupy(b.dataset.lives));
+    box.querySelectorAll("[data-rmroom]").forEach(b => b.onclick = () => go(b, { op: "remove", room: b.dataset.rmroom }));
+  }
+
   /* ---------- Occupied (admins): a resident lives in a guest room ---------- */
   function occupy(room) {
     const box = openDlg(`<h2>${room ? "Room " + esc(room) : "A resident lives in a guest room"}</h2>
@@ -307,6 +348,11 @@
       if (b.id) Object.assign(demoD.stays.find(x => x.id === b.id), o); else demoD.stays.push(Object.assign({ id: "n" + Date.now(), canEdit: true, source: "Website", bookedBy: "you@example.com" }, o));
       demoD.stays.sort((x, y) => x.checkin.localeCompare(y.checkin));
       return out(b.id ? "Saved. The residents' calendar is updated." : "Booked. It's on the residents' calendar.");
+    }
+    if (b.action === "stayRooms") {
+      if (b.op === "add") { if (demoD.rooms.includes(b.room)) throw new Error("Room " + b.room + " is already on the list"); demoD.rooms = demoD.rooms.concat(b.room).sort((x, y) => x - y); return out("Room " + b.room + " is on the list."); }
+      const n = demoD.stays.find(x => live(x) && x.checkout >= t && x.rooms.includes(b.room)); if (n) throw new Error("Room " + b.room + " is booked (" + (n.guest || "blocked") + "). Move or cancel that first");
+      demoD.rooms = demoD.rooms.filter(x => x !== b.room); return out("Room " + b.room + " is off the list. Its past stays are still here.");
     }
     if (b.action === "staysSync") return { ok: true, changed: 0 };
     if (b.action === "stayOccupy") { if (b.occupied) demoD.occupied[b.room] = b.who; else delete demoD.occupied[b.room]; return out(b.occupied ? "Room " + b.room + " is occupied. It's off the booking list until you untick it." : "Room " + b.room + " is open for guests again."); }
