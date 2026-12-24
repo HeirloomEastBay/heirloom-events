@@ -192,7 +192,8 @@
       if (i.customImage) chips.push(`<span class="status">Our image</span>`);
     } else {
       chips.push(`<span class="status src">Added in Google Calendar</span>`);
-      if (i.held) chips.push(`<span class="status pending">Hidden from the website: looks ${i.why === "internal" ? "internal" : "like a guest stay"}</span>`);
+      if (i.held) chips.push(`<span class="status pending">${i.why === "new" ? "Waiting for a yes: not on the website" : `Hidden from the website: looks ${i.why === "internal" ? "internal" : "like a guest stay"}`}</span>`);
+      if (i.addedBy) chips.push(`<span class="status">Added by ${esc(i.addedBy)}</span>`);
       if (i.roomShown) chips.push(`<span class="status">An admin said it's fine on the website</span>`);
       if (i.hostName) chips.push(`<span class="status">Hosted by ${esc(i.hostName === "Community member" ? "a community member" : i.hostName)}</span>`);
     }
@@ -214,10 +215,10 @@
       else acts.push(`<span class="hint" style="margin:0;font-size:13.5px">Copied here from ${esc(i.partner)} automatically.</span>`);
     } else {
       if (i.stay) acts.push(`<button class="btn btn-primary btn-sm" data-act="makestay">Make it a guest stay</button>`);
-      if (i.held && i.why === "internal" && !i.recurring) acts.push(`<button class="btn btn-primary btn-sm" data-act="tores">Move to residents' calendar</button>`);
-      if (i.held) acts.push(`<button class="btn btn-outline btn-sm" data-act="roomshow">Show on website</button>`);
+      if (i.held && /^(new|internal)$/.test(i.why) && !i.recurring) acts.push(`<button class="btn ${i.why === "new" ? "btn-outline" : "btn-primary"} btn-sm" data-act="tores">Move to residents' calendar</button>`);
+      if (i.held) acts[i.why === "new" ? "unshift" : "push"](`<a class="btn ${i.why === "new" ? "btn-primary" : "btn-outline"} btn-sm" href="${editHref(which, i)}">Show on website</a>`);
       if (i.roomShown) acts.push(`<button class="btn btn-outline btn-sm" data-act="roomhide">Hide from website</button>`);
-      if (!past) acts.push(`<a class="btn btn-forest btn-sm" href="${editHref(which, i)}">Edit</a>`);
+      if (!past && !i.held) acts.push(`<a class="btn btn-forest btn-sm" href="${editHref(which, i)}">Edit</a>`);
       if (!past && i.recurring && window.HLDates) acts.push(`<button class="btn btn-outline btn-sm" data-act="dates">Change one date</button>`);
       acts.push(`<button class="btn-quiet" data-act="delete">Delete</button>`);
     }
@@ -316,11 +317,6 @@
       openDlg(`<h2>Move “${esc(i.title)}”?</h2><p>It goes on the residents' calendar and comes off the public one. Nobody gets an email.</p>
         <div class="btns"><button class="btn btn-outline btn-sm" onclick="this.closest('dialog').close()">Never mind</button><button class="btn btn-primary btn-sm" id="go">Move it</button></div>`);
       $("#go").onclick = e => run(e.currentTarget, { action: "adminToResidents", eventId: i.eventId, start: i.start }, "");
-    }
-    if (kind === "roomshow") {
-      openDlg(`<h2>Show “${esc(i.title)}” on the website?</h2><p>Anyone will be able to see it. ${i.why === "internal" ? "If it's just for us, choose <b>Move to residents' calendar</b> instead." : "If it's a guest staying over, choose <b>Make it a guest stay</b> instead."}</p>
-        <div class="btns"><button class="btn btn-outline btn-sm" onclick="this.closest('dialog').close()">Keep it hidden</button><button class="btn btn-primary btn-sm" id="go">Show it</button></div>`);
-      $("#go").onclick = e => run(e.currentTarget, { action: "adminRoomShow", key: i.key, title: i.title, show: true }, `“${i.title}” is on the website.`);
     }
     if (kind === "roomhide") run({ disabled: false, innerHTML: "" }, { action: "adminRoomShow", key: i.key, title: i.title, show: false }, `“${i.title}” is hidden from the website.`);
     if (kind === "hide" || kind === "unhide") {
@@ -1215,6 +1211,7 @@ ${(p.feedback || []).length ? `<section class="pcard wide"><h3>Resident feedback
     if (b.action === "adminToResidents") { demoInt = false; return { ok: true, message: "“Grant report due” is on the residents' calendar and off the public one." }; }
     if (b.action === "adminRoomShow") { demoRoom = b.show ? "shown" : "held"; return { ok: true }; }
     if (b.action === "adminList") return { ok: true, guestRooms: ["1", "2", "3", "4"].map(r => ({ room: r, occupied: r === "4" })), items: (demoRoom === "stay" ? [] : [
+      { kind: "calendar", eventId: "nw1", key: "cal:public:nw1", title: "Barn Dance", when: when(6, 18, 21), start: iso(6, 18), location: "Barn", image: "images/farmhouse.jpg", held: true, why: "new", addedBy: "pat@example.com" },
       { kind: "calendar", eventId: "rm1", key: "cal:public:rm1", title: "Rooms 1 & 2: Taylor family", when: when(2, 0, 1).replace(/, [^,]*$/, "") + " (all day)", start: iso(2, 0), location: "", image: "images/farmhouse.jpg", held: demoRoom === "held", roomShown: demoRoom === "shown",
         stay: { rooms: ["1", "2"], guest: "Taylor family", purpose: "", checkin: iso(2, 12).slice(0, 10), checkout: iso(5, 12).slice(0, 10), sabbath: false } }]).concat(demoInt ? [{ kind: "calendar", eventId: "in1", key: "cal:public:in1", title: "Grant report due", when: when(3, 9, 10), start: iso(3, 9), location: "", image: "", held: true, why: "internal" }] : []).concat([
       { kind: "calendar", eventId: "g1", key: "cal:public:g1", title: "Happy Hour with the Goats", when: when(1, 16, 18), start: iso(1, 16), location: "Goat pen", recurring: true, more: 7, image: "images/goats.jpg" },

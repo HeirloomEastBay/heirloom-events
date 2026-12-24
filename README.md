@@ -22,7 +22,7 @@ Until `API_URL` is filled in, both pages run in **preview mode** with sample eve
 4. Otherwise it's **Pending**. Every approver gets an email with **Approve / Decline**. Whoever clicks first wins; the next person sees "Already approved by …".
 5. The submitter gets an email when it's received, when it's live, or (kindly) if it's declined.
 6. Every 6 hours the backend imports **partner events** (see below) onto the public calendar.
-7. The public page reads the **public calendar** through the backend, so anything added straight into that Google Calendar shows up too.
+7. The public page reads the **public calendar** through the backend, so anything added straight into that Google Calendar shows up too, once an admin says yes (Round 101).
 
 ### Cost and saved photos
 
@@ -299,7 +299,7 @@ The page's "Add to your calendar" button follows whatever the Settings tab says,
 
 | To… | Do this |
 |---|---|
-| Add an event without the form | Add it straight to the **public** Google Calendar. It shows on the site within ~5 minutes with a keyword photo. Optional: a line like `Cost: $10` and a link in the description become the cost tag and button. |
+| Add an event without the form | Add it straight to the **public** Google Calendar. An admin gets asked first; after a yes it shows on the site with a keyword photo. Optional: a line like `Cost: $10` and a link in the description become the cost tag and button. |
 | Add or remove a trusted poster or approver | Edit the **Settings** tab, one email per row |
 | Approve without the email | **Submissions** tab → change Status from *Pending* to *Approved* |
 | Take an event down | Unpublish button in the FYI email, or set Status to *Unpublished* |
@@ -345,6 +345,13 @@ Volunteer (the usual steps), Church family, Community partner, Post events witho
 - The first time `setup()` runs with this version it renames the old trainings (Animal chores → Animal feeding +
   Collecting eggs, Garden tools → Gardening, Power tools → Power tools & woodshop) everywhere, and adds the residents
   and first partners to the People tab. It only does each of those once.
+
+### Round 101 (Dec 24) · Events typed into Google Calendar wait for a yes
+- Anything typed straight into the **public** Google Calendar, by anyone, now waits before it shows on the website, event pages, the Squarespace embed or Discord. It stays in Google Calendar as normal. Residents and admins see it on Home and the Events page, marked "not on the website yet".
+- An admin answers under Events → **Needs review** (or Admin → Waiting for review): **Show on website** or **Move to residents' calendar**. Show on website opens the event form with what's in Google Calendar filled in, to add a photo, description, cost, RSVPs and so on; **Save and show on website** is the yes, and "Save, but don't show it yet" keeps it waiting. One yes covers every date of a repeating event, including after a "this and following events" change.
+- These don't wait: whatever was already on the calendar when this went in, the event form, partner imports, venue reservations, and events an admin moves to the public calendar with Edit.
+- **Emails** go to the staff and community addresses, once per event, about 10 to 20 minutes after it's typed in. Other admins can turn it on at Home → **Email me about…** → "Events typed into Google Calendar, waiting for a yes".
+- In the Sheet: Calendar extras → "Hidden" says OK (an admin said yes), SHOW (yes, even with a room number or internal-sounding name) or WAIT (taken off the website again). To turn the rule off, add a Settings line "Events typed into the public Google Calendar wait for a yes" with FALSE. (`setup()` adds the line, but isn't needed.)
 
 ### Round 100 (Dec 24) · Show or hide right from the color key
 - On the Events page, the color key is now the on/off switches, in List, Week and Month: tap one to hide or show it. Hidden ones stay listed, crossed out. It replaces the "Layers" button; "What are these?" opens the same list with explanations. Each device remembers.

@@ -147,7 +147,7 @@
     const label = d => d === today ? "Today" : d === tmr ? "Tomorrow" : fmt(d, { weekday: "long", month: "short", day: "numeric" });
     const row = e => {
       const time = e.allDay ? "All day" : t12(new Date(e.start));
-      const inner = `<span class="tm">${esc(time)}</span><span class="ev-t"><b>${esc(e.title)}</b>${e.residents ? `<span class="tag">Residents</span>` : ""}${e.location ? `<span class="loc">${esc(e.location)}</span>` : ""}</span>${e.photo ? `<img class="thumb" src="${esc(e.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}`;
+      const inner = `<span class="tm">${esc(time)}</span><span class="ev-t"><b>${esc(e.title)}</b>${e.waiting ? `<span class="tag">Not on the website yet</span>` : e.residents ? `<span class="tag">Residents</span>` : ""}${e.location ? `<span class="loc">${esc(e.location)}</span>` : ""}</span>${e.photo ? `<img class="thumb" src="${esc(e.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}`;
       EVS[e.id] = e;
       return `<li><a href="calendar.html?event=${encodeURIComponent(e.ref || String(e.id).split("_")[0])}" data-ev="${esc(e.id)}">${inner}</a></li>`;
     };
@@ -182,7 +182,7 @@
       <div class="ev-b"><h2>${esc(e.title)}</h2>
         <p class="ev-when">${esc(when)}</p>
         ${e.location ? `<p class="ev-loc">📍 ${esc(e.location)}</p>` : ""}
-        <div class="ev-chips">${e.residents ? `<span class="tag res">Residents only</span>` : ""}${e.hostName ? `<span class="tag">Hosted by ${esc(e.hostName)}</span>` : ""}${e.recurring ? `<span class="tag">${esc(e.recurring)}</span>` : ""}
+        <div class="ev-chips">${e.waiting ? `<span class="tag">Waiting for a yes: not on the website yet</span>` : e.residents ? `<span class="tag res">Residents only</span>` : ""}${e.hostName ? `<span class="tag">Hosted by ${esc(e.hostName)}</span>` : ""}${e.recurring ? `<span class="tag">${esc(e.recurring)}</span>` : ""}
           ${H && H.publicCost(e.cost) ? `<span class="tag">${esc(H.publicCost(e.cost))}</span>` : ""}</div>
         ${ours && e.cost && H && !H.publicCost(e.cost) ? `<p class="ev-cost"><b>Cost:</b> ${esc(e.cost)}</p>` : ""}
         ${e.description ? `<p class="ev-desc">${esc(e.description)}</p>` : ""}
@@ -359,7 +359,7 @@
           supper: { day: plus(5), style: "Usual", title: "", main: "", sides: 2 }, email: { status: "Auto", auto: false, count: 24, href: "church.html?manage=1&do=weekly" }, done: false } : null,
         first: admin ? (pastor ? "Pastor" : "Robin") : resident ? "Robin" : volunteer ? "Ana" : "Erin", today: t,
         roles: { admin, approver: admin, resident, volunteer, pastor, church: resident || volunteer, partner: who === "other" ? "Soundbird" : "", sabbath: who === "other" ? "Interview" : "", residency: "" },
-        week: [{ id: "e1_1", title: "Farm Work Day", start: at(0, 9), end: at(0, 12), location: "Garden", photo: "images/chickens.jpg", description: "Help us get the beds ready for winter. Gloves and snacks provided; bring water.", source: "heirloom", rsvp: true, cost: "$5 suggested donation" }, { id: "r1", title: "House meeting", start: at(1, 18, 45), end: at(1, 20), location: "Farmhouse", residents: true },
+        week: [{ id: "e1_1", title: "Farm Work Day", start: at(0, 9), end: at(0, 12), location: "Garden", photo: "images/chickens.jpg", description: "Help us get the beds ready for winter. Gloves and snacks provided; bring water.", source: "heirloom", rsvp: true, cost: "$5 suggested donation" }, { id: "r1", title: "House meeting", start: at(1, 18, 45), end: at(1, 20), location: "Farmhouse", residents: true }, { id: "wbd", title: "Barn Dance", start: at(1, 19), end: at(1, 21), location: "Barn", residents: true, waiting: true },
           { id: "e2_1", title: "Sound Bath at the Sanctuary", start: at(2, 19), end: at(2, 20, 30), location: "Yurt", source: "soundbird" }, { id: "r2", title: "Room 2: Kim Lee (Robin's sister)", start: plus(3) + "T00:00:00.000Z", end: plus(5) + "T00:00:00.000Z", allDay: true, residents: true },
           { id: "e3_1", title: "Supper Church", start: at(5, 17, 30), end: at(5, 19), location: "Farmhouse" }].filter(e => resident || !e.residents),
         mine: { upcoming: who === "other" ? 3 : 1, waiting: who === "other" ? 1 : 0 } };
@@ -367,7 +367,7 @@
           { key: "demo2", id: "A1", kind: "trainings", type: "Training request", title: "Ana Diaz · Goat milking", sub: "", link: "admin.html?tab=people" },
           { key: "demo3", id: "A2", kind: "sabbath", type: "Sabbath 365 request", title: "Jo Rivera", sub: "Nov 29 – Dec 6 · 7 nights", link: "stays.html" },
           { key: "demo4", id: "", kind: "volunteers", type: "New volunteers", title: "2 new volunteers to contact", sub: "Kim Lee, Sam Ortiz", link: "admin.html?tab=people" }];
-        demoD.alertKinds = [["events", "New event requests (and changes waiting for review)"], ["volunteers", "New volunteers"], ["trainings", "Training requests"], ["stays", "Guest stays booked by residents"], ["sabbath", "Sabbath 365 applications and date requests"], ["residency", "Resident interest forms"], ["chores", "Chore chart changes (slots taken or given up, coverage)"], ["venues", "Venue reservations"]];
+        demoD.alertKinds = [["events", "New event requests (and changes waiting for review)"], ["volunteers", "New volunteers"], ["trainings", "Training requests"], ["stays", "Guest stays booked by residents"], ["sabbath", "Sabbath 365 applications and date requests"], ["residency", "Resident interest forms"], ["chores", "Chore chart changes (slots taken or given up, coverage)"], ["venues", "Venue reservations"], ["held", "Events typed into Google Calendar, waiting for a yes"]];
         demoD.alertEmails = ["events", "volunteers", "trainings", "stays", "sabbath", "residency"]; }
       if (resident || volunteer) demoD.shifts = { mine: [{ date: plus(1), title: "Animal chores (AM)", time: "7–8am", kind: "chore" }, { date: plus(4), title: "Farm Work Day", time: "9am–12pm", kind: "signup" }],
         pick: [{ date: plus(2), title: "Collecting eggs", time: "5–5:30pm", kind: "cover", note: "Mark needs a sub", missing: [] }, { date: plus(6), title: "Goat milking", time: "6–7am", kind: "cover", note: "Needs someone", missing: volunteer ? ["Goat milking training"] : [] },

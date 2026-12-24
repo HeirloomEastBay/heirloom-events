@@ -589,7 +589,7 @@
   /* ---------- Submit ---------- */
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    const v = values();
+    const v = values(), waits = !!(CALMODE && original && original.waiting), later = !!(e.submitter && e.submitter.id === "keepWaiting"), showing = waits && !later;
     // Accept "www.example.com" by adding https://
     if (v.link && !/^https?:\/\//i.test(v.link)) { v.link = "https://" + v.link; $("#link").value = v.link; }
     const bad = validate(v);
@@ -611,9 +611,9 @@
     if (ADMIN) Object.assign(payload, { token: SESSION && SESSION.token },
       ADMIN.kind === "form"
         ? { action: "adminSaveSheet", id: ADMIN.id, notify: !!($("#adminNotify") && $("#adminNotify").checked), note: $("#adminNote") ? $("#adminNote").value.trim() : "" }
-        : { action: "adminSaveCal", cal: ADMIN.cal, eventId: ADMIN.eventId, start: ADMIN.start });
+        : { action: "adminSaveCal", cal: ADMIN.cal, eventId: ADMIN.eventId, start: ADMIN.start, show: showing });
 
-    const btn = $("#submitBtn");
+    const btn = $("#submitBtn"); if ($("#keepWaiting")) $("#keepWaiting").disabled = true;
     btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${EDIT || ADMIN ? "Saving…" : "Sending…"}`;
     try {
       let result;
@@ -630,7 +630,7 @@
       console.error(err);
       $("#formError").textContent = (err && err.message && err.message.length < 140 ? err.message + ". " : "") + (EDIT || ADMIN ? "Your changes weren't saved." : "Your event wasn't sent.") + " Please try again, or email " + C.EMAIL + ".";
       $("#formError").classList.add("on");
-      btn.disabled = false; btn.textContent = EDIT || ADMIN ? "Save changes" : "Send it in";
+      btn.disabled = false; btn.textContent = waits ? showLabel() : EDIT || ADMIN ? "Save changes" : "Send it in"; if ($("#keepWaiting")) $("#keepWaiting").disabled = false;
     }
   });
 
@@ -650,7 +650,9 @@
     if (ADMIN) {
       const where = CALMODE ? (ADMIN.cal === "residents" ? "residents' calendar" : "calendar and website") : "calendar";
       if (r.moved) return doneCard("Moved!", r.message, `<p class="hint"><a href="${esc("submit.html?admin=1&cal=" + r.moved + "&eid=" + encodeURIComponent(r.eventId) + "&start=" + encodeURIComponent(r.start))}">Make more changes</a></p>`);
-      const msg = r.status === "pending" ? `"${v.title}" is saved. It's still waiting for review, so it isn't on the calendar yet.`
+      if (r.shown) return doneCard("It's on the website!", `"${v.title}" is up for everyone to see. It can take a minute to appear.`, `<p class="hint"><a href="${esc(location.href)}">Make more changes</a></p>`);
+      const msg = r.waiting ? `"${v.title}" is saved. It's still waiting, so it isn't on the website yet.`
+        : r.status === "pending" ? `"${v.title}" is saved. It's still waiting for review, so it isn't on the calendar yet.`
         : CALMODE && r.changes && !r.changes.length ? `Nothing needed changing on "${v.title}".`
         : `Your changes to "${v.title}" are on the ${where}.` + (ADMIN.kind === "form" && payloadNotified ? " We emailed the person who submitted it." : "");
       return doneCard("Saved!", msg, `<p class="hint"><a href="${esc(location.href)}">Make more changes</a></p>`);
@@ -874,11 +876,27 @@
       }
       $("#submitBtn").textContent = "Save changes";
       $("#submitHint").textContent = CALMODE ? "Saves straight to Google Calendar." : "Saves right away.";
+      if (CALMODE && original.waiting) setupWaiting(original);
       if (!CALMODE) addNotifyBox(original);
       setupAdminCancel(original);
     } catch (err) { fail(err.message || "Please try again from the Admin page."); }
   }
 
+  // Typed straight into Google Calendar and not on the website yet: fill in the rest, and saving puts it up
+  const showLabel = () => $("#cal-private").checked ? "Save and move it" : "Save and show on website";
+  function setupWaiting(e) {
+    $("#pageTitle").textContent = "Show it on the website";
+    $("#pageIntro").textContent = "Fill in anything that's missing. It goes on the website when you save.";
+    const note = document.createElement("p"), b = $("#submitBtn"), later = document.createElement("button");
+    note.className = "edit-note";
+    note.textContent = "This was typed into Google Calendar, so we've filled in what was there. Nobody sees it on the website until you save."
+      + (e.waiting === "room" ? " Its name looks like a guest stay. If it is one, go back and choose “Make it a guest stay” instead." : e.waiting === "internal" ? " Its name sounds internal. If it's just for us, tick the residents' calendar instead." : "");
+    form.prepend(note);
+    later.type = "submit"; later.id = "keepWaiting"; later.className = "btn btn-outline"; later.textContent = "Save, but don't show it yet";
+    b.after(later);
+    const say = () => { b.textContent = showLabel(); later.hidden = $("#cal-private").checked; };
+    ["#cal-public", "#cal-private"].forEach(k => $(k).addEventListener("change", say)); say();
+  }
   let calBoxes = null;
   function setupCalendarMode(e) {
     // Sections are found by what's in them, not by position (they've been reordered before)

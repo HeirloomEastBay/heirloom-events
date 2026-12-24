@@ -114,7 +114,8 @@
       o.move = o.k === "stay" ? !!(e.canEdit && e.stayId) : o.k === "form" ? !!e.canEdit && !o.repeats : o.k === "cal" && admin() && !o.repeats;
       out.push(o);
     });
-    D.mine.pending.forEach(e => { const o = { id: "w" + e.ref, e, title: e.title, loc: e.location, k: "form", cal: e.residents ? "residents" : "public", ref: e.ref, layer: e.residents && house() ? "residents" : "public", pend: true, repeats: e.recurring || "", host: host[e.ref] || null }; days(o, e); o.edit = admin() || !!(o.host && o.host.editUrl); o.move = house() && o.edit && !o.repeats; out.push(o); });
+    D.mine.pending.forEach(e => { if (e.held && D.house.some(h => +new Date(h.start) === +new Date(e.start) && String(h.title).trim().toLowerCase() === String(e.title).trim().toLowerCase())) return; // already here from the residents' calendar
+      const o = { id: "w" + e.ref, e, title: e.title, loc: e.location, k: e.held ? "cal" : "form", cal: e.residents ? "residents" : "public", ref: e.held ? "" : e.ref, eventId: e.eventId, held: !!e.held, layer: e.residents && house() ? "residents" : "public", pend: true, repeats: e.recurring || "", host: host[e.ref] || null }; days(o, e); o.edit = admin() || !!(o.host && o.host.editUrl); o.move = house() && o.edit && !o.repeats && !o.held; out.push(o); });
     D.chores.forEach(c => {
       const o = { id: c.id, e: c, title: c.title, k: "chore", layer: c.mine ? "mine" : "chores", need: c.need, who: c.who, a: c.date, z: c.date, allDay: !c.start, loc: "" };
       if (c.start) { o.start = at(c.date, c.start); o.end = c.end ? at(c.date, c.end) : new Date(+o.start + 1800000); o.time = H.fmtTimeRange(o.start, o.end, false); o.t0 = H.fmtTimeRange(o.start, null, false); }
@@ -228,7 +229,7 @@
   /* ---------- One row ---------- */
   function tags(i) {
     const b = [], t = (x, c) => b.push(`<span class="tg${c ? " " + c : ""}">${x}</span>`), e = i.e;
-    if (i.pend) t("Waiting for approval", "w");
+    if (i.pend) t(i.held ? "Waiting for a yes: not on the website yet" : "Waiting for approval", "w");
     if (i.host) t("Hosting"); else if (i.going) t(i.going.status === "Waitlist" ? "On the waitlist" : "Going");
     if (e.sabbath) t("🌿 Sabbath 365"); if (e.covering) t("You're covering"); else if (e.note && i.k === "chore") t(esc(e.note)); if (i.need) t("Needs someone", "r");
     if (e.volunteer) t("Volunteer · " + esc(e.volunteer.area));
@@ -266,22 +267,23 @@
   }
 
   /* ---------- Needs review ---------- */
+  // Opens the event form with what's in Google Calendar filled in; saving there puts it on the website
+  const showLink = (r, c) => `<a class="btn ${c} btn-sm" href="${esc(from("submit.html?admin=1&cal=public&eid=" + encodeURIComponent(r.eventId) + "&start=" + encodeURIComponent(r.start)))}">Show on website</a>`;
   function reviewView() {
     const w = wait("mine"); if (w) return w;
     return `<h2 class="gh">Waiting for an answer</h2>${(D.mine.review || []).map((r, n) => {
-      const what = r.kind === "new" ? "Event request" : r.kind === "edit" ? "Changes to a live event" : r.kind === "stay" ? "Sabbath 365 dates" : r.why === "internal" ? "Hidden from the website: sounds internal" : "Hidden from the website: looks like a guest stay";
+      const what = r.kind === "new" ? "Event request" : r.kind === "edit" ? "Changes to a live event" : r.kind === "stay" ? "Sabbath 365 dates" : r.why === "new" ? "Added in Google Calendar: not on the website yet" : r.why === "internal" ? "Hidden from the website: sounds internal" : "Hidden from the website: looks like a guest stay";
       const b = (a, t, c) => `<button type="button" class="btn ${c || "btn-outline"} btn-sm" data-rev="${a}" data-n="${n}">${t}</button>`;
       return `<div class="rw" style="--c:${r.kind === "stay" ? L.stays[1] : "#c99a2e"}"><div class="tm"><b>${esc(short(r.date))}</b></div><div><b style="font-size:16.5px">${esc(r.title)}</b><div class="mt">${[r.when, r.location, r.calendars && r.calendars + " calendar", r.by && "from " + r.by].filter(Boolean).map(esc).join(" · ")}</div><span class="tg w">${what}</span>
         ${r.changes && r.changes.length ? `<ul class="chg">${r.changes.map(c => `<li>${esc(c.what)}: <s>${esc(c.was || "(blank)")}</s> → ${c.what === "Image" ? "a new photo" : esc(c.now || "(blank)")}</li>`).join("")}</ul>` : r.description ? `<p class="note">${esc(r.description)}</p>` : ""}</div>
-        <div class="ac">${r.kind === "held" ? (r.why === "room" ? `<a class="btn btn-forest btn-sm" href="admin.html?view=review">Make it a guest stay</a>` : "") + b("tores", "Move to residents' calendar") + b("show", "Show on website") : r.kind === "stay" ? `<a class="btn btn-forest btn-sm" href="stays.html">Answer on Guest rooms</a>`
+        <div class="ac">${r.kind === "held" ? (r.why === "room" ? `<a class="btn btn-forest btn-sm" href="admin.html?view=review">Make it a guest stay</a>` : "") + (r.why === "new" ? showLink(r, "btn-forest") : "") + (r.repeats ? "" : b("tores", "Move to residents' calendar")) + (r.why === "new" ? "" : showLink(r, "btn-outline")) : r.kind === "stay" ? `<a class="btn btn-forest btn-sm" href="stays.html">Answer on Guest rooms</a>`
           : b("yes", "Approve", "btn-forest") + b("no", "Decline") + (r.kind === "new" ? `<a class="btn btn-outline btn-sm" href="${esc(from("submit.html?admin=1&edit=" + encodeURIComponent(r.id)))}">✏️ Edit</a>` : "")}</div></div>`; }).join("") || `<p class="non">You're all caught up.</p>`}
       <p style="color:var(--ink-soft);font-size:14px;margin-top:14px">When one admin answers, it clears for everyone.</p>`;
   }
   async function review(what, n) {
     const r = D.mine.review[n]; if (!r) return;
-    if (what === "show" || what === "tores") {
-      sure(what === "show" ? "Show it on the website?" : "Move it to the residents' calendar?", `“${esc(r.title)}”, ${esc(r.when)}. ${what === "show" ? "Anyone will be able to see it." : "It comes off the public calendar."}`, what === "show" ? "Show it" : "Move it",
-        () => call(what === "show" ? { action: "adminRoomShow", key: r.key, title: r.title, show: true } : { action: "adminToResidents", eventId: r.eventId, start: r.start }), x => x.message || "It's on the website.");
+    if (what === "tores") {
+      sure("Move it to the residents' calendar?", `“${esc(r.title)}”, ${esc(r.when)}. It comes off the public calendar.`, "Move it", () => call({ action: "adminToResidents", eventId: r.eventId, start: r.start }), x => x.message);
       return;
     }
     const yes = what === "yes", name = (r.by || "them").split(" ")[0];
@@ -476,15 +478,15 @@
         ev("hm", "House Meeting", 6, "18:45", "20:00", { location: "Main House" }), ev("gn", "Residents' Game Night", 3, "19:00", "22:00", { kind: "form", ref: "EV-gn", by: "Sam Ortiz", location: "Main House", rsvp: true, occurrence: add(TODAY, 3), going: 3, spotsLeft: null, canEdit: true }), ev("gp", "Garden planning", 9, "18:00", "19:30", { kind: "form", ref: "EV-gp", by: "Kim Park", location: "Garden", canEdit: true }),
         ev("bn", "Band practice", 2, "18:30", "20:00", { recurring: "Repeats" }), all("s1", "Room 2: Priya & Dev", 1, 6, { kind: "stay", stayId: "ST-1", canEdit: true }), all("s2", "Rooms 1 & 3: Chen family", 8, 13, { kind: "stay", stayId: "ST-2", sabbath: true, canEdit: true }), all("b1", "🎂 Kim's birthday", 10, 11, { kind: "birthday" }),
         ev("v1", "Yurt: Book club", 4, "19:00", "21:00", { kind: "venue", schedule: true, location: "Yurt" })] };
-      DM.review = [{ kind: "new", id: "EV-k", title: "Knit & Sip on the Porch", date: add(TODAY, 12), when: short(add(TODAY, 12)) + ", 6–8pm", location: "Farmhouse", calendars: "Public", by: "Sue Miller", description: "Bring a project and a mug." }, { kind: "held", why: "room", key: "cal:public:x", eventId: "x", title: "Rooms 1 & 4: Taylor family", start: iso(15, "00:00"), date: add(TODAY, 15), when: long(add(TODAY, 15)) }];
-      DM.pending = [{ ref: "EV-k", title: "Knit & Sip on the Porch", start: iso(12, "18:00"), end: iso(12, "20:00"), allDay: false, location: "Farmhouse", residents: false, by: "Sue Miller", description: "Bring a project and a mug." }];
+      DM.review = [{ kind: "new", id: "EV-k", title: "Knit & Sip on the Porch", date: add(TODAY, 12), when: short(add(TODAY, 12)) + ", 6–8pm", location: "Farmhouse", calendars: "Public", by: "Sue Miller", description: "Bring a project and a mug." }, { kind: "held", why: "new", key: "cal:public:bd", eventId: "bd", title: "Barn Dance", by: "pat@example.com", location: "Barn", start: iso(6, "18:00"), date: add(TODAY, 6), when: short(add(TODAY, 6)) }, { kind: "held", why: "room", key: "cal:public:x", eventId: "x", title: "Rooms 1 & 4: Taylor family", start: iso(15, "00:00"), date: add(TODAY, 15), when: long(add(TODAY, 15)) }];
+      DM.pending = [{ ref: "EV-k", title: "Knit & Sip on the Porch", start: iso(12, "18:00"), end: iso(12, "20:00"), allDay: false, location: "Farmhouse", residents: false, by: "Sue Miller", description: "Bring a project and a mug." }, { ref: "bd_1", held: true, eventId: "bd", title: "Barn Dance", start: iso(6, "18:00"), end: iso(6, "21:00"), allDay: false, location: "Barn", residents: false, by: "pat@example.com", description: "" }];
     }
     const later = r => new Promise((res, rej) => setTimeout(() => { if (r.ok) return res(JSON.parse(JSON.stringify(r))); const e = new Error(r.error); e.r = r; rej(e); }, 350)), a = b.action, quickList = { places: C.LOCATIONS, venues: ["Yurt", "Event Barn (Autoshop)", "Garden"], rooms: ["1", "2", "3"] };
     if (a === "events") return ok({ events: DM.pub, partners: C.PARTNERS });
     if (QS.get("fail") === a) return later({ ok: false, error: "Something went wrong on our end" });
     if (a === "calHouseLoad") return later(ok({ items: DM.house, quick: quickList })); if (a === "calQuickGet") return later(ok({ quick: quickList }));
     if (a === "calMineLoad") return later(ok({ me: Object.assign({ email: "you@example.com", name: "Robin Example" }, me), hosting: house() ? [{ id: "EV-gn", title: "Residents' Game Night", date: add(TODAY, 3), when: short(add(TODAY, 3)) + ", 7–10pm", status: "Published", calendars: "Residents", location: "Main House", rsvp: true, going: 3, editUrl: "submit.html?edit=EV-gn", guestsUrl: "" }] : [],
-      going: [{ rid: "R1", id: "EV-demo-painting", date: (DM.pub.find(e => e.eventId === "EV-demo-painting") || {}).occurrence, title: "Painting in the Farmhouse", people: 2, status: "Going", note: "", questions: (DM.pub.find(e => e.eventId === "EV-demo-painting") || {}).questions, answers: [{ q: "Which parts are you coming to?", a: "Just the painting" }], name: "Robin Example", email: "you@example.com" }], pending: me.admin ? DM.pending : [], review: me.admin ? DM.review : [] }));
+      going: [{ rid: "R1", id: "EV-demo-painting", date: (DM.pub.find(e => e.eventId === "EV-demo-painting") || {}).occurrence, title: "Painting in the Farmhouse", people: 2, status: "Going", note: "", questions: (DM.pub.find(e => e.eventId === "EV-demo-painting") || {}).questions, answers: [{ q: "Which parts are you coming to?", a: "Just the painting" }], name: "Robin Example", email: "you@example.com" }], pending: me.admin ? DM.pending : me.resident ? DM.pending.filter(e => e.held).map(e => ({ ...e, by: "" })) : [], review: me.admin ? DM.review : [] }));
     if (a === "calChoresLoad") return later(ok({ items: [0, 7, 14, 21].flatMap(n => [{ id: "c1" + n, title: "AM animal chores", date: add(TODAY, n + 2), start: "09:00", end: "10:00", time: "9–10am", mine: true, who: "You" }].concat(house() ? [{ id: "c2" + n, title: "Milking", date: add(TODAY, n + 1), start: "08:00", end: "08:30", time: "8–8:30am", who: "Jo", need: n === 7 }, { id: "c3" + n, title: "Kitchen duty", date: add(TODAY, n + 3), start: "", end: "", time: "after dinner", who: "Kim" }] : [])) }));
     if (a === "calGuestsGet") return later(ok({ full: admin(), going: 3, totals: admin() ? [{ q: "Which parts are you coming to?", items: [{ a: "Painting and supper", n: 2 }, { a: "Just the painting", n: 0 }, { a: "Just the supper", n: 0 }], none: 1 }, { q: "How many kids?", sum: 1 }] : [],
       guests: [{ name: "Kim Park", people: 1, email: "kim@example.com", note: "", answers: [] }, { name: "Jo Hale", people: 2, email: "jo@example.com", note: "Bringing chips", answers: [{ q: "Which parts are you coming to?", a: "Painting and supper" }, { q: "Any food allergies?", a: "Peanuts" }, { q: "How many kids?", a: "1" }] }] }));
